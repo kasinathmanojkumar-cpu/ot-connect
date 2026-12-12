@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OT Connect — Live Classroom Hub</title>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: rgba(30, 41, 59, 0.88);
+      --surface-solid: #1e293b;
+      --surface-2: #26354d;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-glow: rgba(59, 130, 246, 0.28);
+      --accent: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 0%, rgba(59, 130, 246, 0.16), transparent 42%),
+        radial-gradient(circle at 92% 10%, rgba(16, 185, 129, 0.12), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .hidden { display: none !important; }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px 16px 36px;
+      width: 100%;
+    }
+
+    /* Animations */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .section-enter {
+      animation: fadeSlideUp 0.28s var(--ease) both;
+    }
+
+    /* Header & Top-Right Menu */
+    header {
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1.12rem;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .live-badge {
+      font-size: 0.7rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: all 0.25s var(--ease);
+    }
+
+    .live-badge.offline {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .active-section-pill {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 560px) {
+      .active-section-pill { display: none; }
+    }
+
+    .menu-toggle-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease), background 0.2s var(--ease), border-color 0.2s var(--ease);
+    }
+
+    .menu-toggle-btn:hover {
+      background: #334155;
+      border-color: rgba(96, 165, 250, 0.45);
+    }
+
+    .menu-toggle-btn:active {
+      transform: scale(0.97);
+    }
+
+    .nav-dropdown {
+      position: fixed;
+      top: 62px;
+      right: 16px;
+      width: min(290px, calc(100vw - 32px));
+      background: #172033;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+      padding: 10px;
+      z-index: 80;
+      animation: popIn 0.2s var(--ease) both;
+    }
+
+    .nav-user-card {
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+    }
+
+    .nav-user-name {
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .nav-user-role {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .nav-item-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      cursor: pointer;
+      transition: background 0.18s var(--ease), transform 0.16s var(--ease), border-color 0.18s var(--ease);
+    }
+
+    .nav-item-btn:hover {
+      background: rgba(59, 130, 246, 0.12);
+      transform: translateX(2px);
+    }
+
+    .nav-item-btn.active {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.25), rgba(16, 185, 129, 0.14));
+      border-color: rgba(96, 165, 250, 0.45);
+      color: #fff;
+    }
+
+    .nav-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 8px 0;
+    }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
+    }
+
+    .card:hover {
+      border-color: var(--border-strong);
+    }
+
+    h2, h3 {
+      margin-bottom: 12px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    label {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      background: rgba(11, 17, 32, 0.85);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 0.94rem;
+      margin-bottom: 12px;
+      transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-glow);
+    }
+
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s var(--ease), background 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+
+    button:hover {
+      background: var(--primary-hover);
+      box-shadow: 0 6px 18px var(--primary-glow);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button.secondary {
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      box-shadow: none;
+    }
+
+    button.secondary:hover {
+      background: #334155;
+      box-shadow: none;
+    }
+
+    button.success {
+      background: var(--accent);
+      color: #052e16;
+    }
+
+    button.success:hover {
+      background: #059669;
+      color: #fff;
+    }
+
+    button.danger {
+      background: var(--danger);
+    }
+
+    button.danger:hover {
+      background: #dc2626;
+    }
+
+    button.sm {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+
+    /* Auth Screen */
+    .auth-box {
+      max-width: 430px;
+      margin: 36px auto;
+      animation: fadeSlideUp 0.32s var(--ease) both;
+    }
+
+    .error-msg {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+    }
+
+    .info-msg {
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+    }
+
+    /* Banner & Trivia */
+    .banner {
+      background: linear-gradient(135deg, rgba(29, 78, 216, 0.92), rgba(15, 118, 110, 0.92));
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.35);
+    }
+
+    .banner-tag {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      opacity: 0.9;
+      font-weight: 700;
+    }
+
+    .banner-text {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .trivia-strip {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      border-left: 4px solid var(--accent);
+    }
+
+    /* Feed & Posts */
+    .post-item, .user-row {
+      background: rgba(38, 53, 77, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      animation: fadeSlideUp 0.24s var(--ease) both;
+    }
+
+    .meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .role-badge {
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+    }
+
+    .role-badge.admin {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+    }
+
+    .role-badge.teacher {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
+
+    .post-body {
+      line-height: 1.52;
+      margin-bottom: 10px;
+      white-space: pre-wrap;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .replies {
+      margin-top: 10px;
+      padding-left: 12px;
+      border-left: 2px solid var(--border-strong);
+    }
+
+    .reply-item {
+      font-size: 0.88rem;
+      margin-top: 8px;
+      background: rgba(11, 17, 32, 0.55);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+
+    /* Expanded Live Chat Layout */
+    .chat-card {
+      padding: 18px;
+    }
+
+    .chat-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chat-selects {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .chat-box {
+      height: min(56vh, 520px);
+      min-height: 360px;
+      overflow-y: auto;
+      background: rgba(11, 17, 32, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scroll-behavior: smooth;
+    }
+
+    .chat-msg {
+      max-width: 82%;
+      padding: 10px 13px;
+      border-radius: 14px 14px 14px 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      align-self: flex-start;
+      animation: fadeSlideUp 0.2s var(--ease) both;
+    }
+
+    .chat-msg.mine {
+      background: linear-gradient(135deg, #1d4ed8, #1e40af);
+      border-color: rgba(147, 197, 253, 0.35);
+      border-radius: 14px 14px 4px 14px;
+      align-self: flex-end;
+    }
+
+    .chat-sender {
+      font-size: 0.73rem;
+      color: rgba(248, 250, 252, 0.74);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .msg-del-btn {
+      background: transparent;
+      border: none;
+      color: #fca5a5;
+      font-size: 0.72rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+      box-shadow: none;
+    }
+
+    .msg-del-btn:hover {
+      background: rgba(239, 68, 68, 0.26);
+      box-shadow: none;
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .chat-input-row input {
+      margin-bottom: 0;
+      flex: 1;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Attendance Table, Percentage & Summary */
+    .table-wrap {
+      overflow-x: auto;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table.att-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(11, 17, 32, 0.75);
+    }
+
+    table.att-table th, table.att-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    table.att-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.att-table th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .status-present { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+    .status-absent { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .status-leave { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+
+    .pct-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+    }
+
+    .pct-pill.low { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .pct-pill.good { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: rgba(38, 53, 77, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .stat-lbl {
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .report-card {
+      background: rgba(38, 53, 77, 0.68);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .chat-msg { max-width: 90%; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand-wrap">
+      <div class="brand">
+        <span>🎓 OT Connect</span>
+      </div>
+      <span id="connStatus" class="live-badge"><span class="dot"></span><span id="connText">Connecting...</span></span>
+    </div>
+
+    <div id="headerUser" class="header-actions hidden">
+      <span id="activeSectionLabel" class="active-section-pill">📰 Class Feed</span>
+      <button id="menuToggleBtn" class="menu-toggle-btn" onclick="toggleNavMenu(event)">
+        <span>☰</span>
+        <span>Menu</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Top-Right Navigation Dropdown -->
+  <nav id="navDropdown" class="nav-dropdown hidden" aria-label="Main Navigation">
+    <div class="nav-user-card">
+      <div id="menuUserName" class="nav-user-name"></div>
+      <div id="menuUserRole" class="nav-user-role"></div>
+    </div>
+
+    <button class="nav-item-btn active" id="menuFeed" onclick="selectMenuTab('feed')">
+      <span>📰 Class Feed</span>
+      <span>›</span>
+    </button>
+    <button class="nav-item-btn" id="menuChat" onclick="selectMenuTab('chat')">
+      <span>💬 Live Class Chat</span>
+      <span>›</span>
+    </button>
+    <button class="nav-item-btn" id="menuAttendance" onclick="selectMenuTab('attendance')">
+      <span id="menuAttendanceLabel">📋 Attendance</span>
+      <span>›</span>
+    </button>
+    <button class="nav-item-btn hidden" id="menuAdmin" onclick="selectMenuTab('admin')">
+      <span>⚙️ Admin Control Panel</span>
+      <span>›</span>
+    </button>
+
+    <div class="nav-divider"></div>
+    <button class="secondary sm" style="width:100%;" onclick="logout()">Sign Out</button>
+  </nav>
+
+  <div class="container">
+    <!-- AUTH VIEW -->
+    <div id="authView" class="auth-box card">
+      <h2>Sign In to OT Connect</h2>
+      <div id="authNotice" class="info-msg">Syncing with classroom cloud database...</div>
+      <div id="authError" class="error-msg hidden"></div>
+
+      <div id="firstTimeAdminBox" class="hidden" style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border);">
+        <p style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;">No Admin account exists in the cloud yet. Claim your permanent Admin login:</p>
+        <button class="success" style="width:100%;" onclick="showAdminSetup()">First-Time Admin Setup (Claim Admin)</button>
+      </div>
+
+      <div id="adminSetupForm" class="hidden">
+        <h3>Create Cloud Admin Account</h3>
+        <label>Admin Full Name</label>
+        <input id="setupAdminName" placeholder="e.g., Kasinath" />
+        <label>Admin User ID (for login)</label>
+        <input id="setupAdminId" placeholder="e.g., admin" />
+        <label>Admin Password</label>
+        <input id="setupAdminPass" type="password" placeholder="Choose a strong password" />
+        <button class="success" style="width:100%;margin-bottom:8px;" onclick="createInitialAdmin()">Save Admin to Cloud</button>
+        <button class="secondary" style="width:100%;" onclick="hideAdminSetup()">Cancel</button>
+      </div>
+
+      <div id="loginForm">
+        <label>User ID</label>
+        <input id="loginUserId" placeholder="Enter your User ID" autocomplete="username" />
+        <label>Password</label>
+        <input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" />
+        <button style="width:100%;" onclick="login()">Sign In</button>
+      </div>
+    </div>
+
+    <!-- MAIN HUB VIEW -->
+    <div id="hubView" class="hidden">
+      <div class="banner">
+        <div class="banner-tag">📢 Class Notice &amp; Announcement</div>
+        <div id="bannerDisplay" class="banner-text">Welcome to OT Connect!</div>
+      </div>
+
+      <div class="card trivia-strip" id="triviaCard">
+        <div style="flex:1;">
+          <div class="banner-tag" style="color:var(--accent);">💡 OT Quick Fact / Trivia</div>
+          <div id="triviaDisplay" style="margin-top:4px;font-size:0.94rem;line-height:1.45;">Loading classroom fact...</div>
+        </div>
+      </div>
+
+      <!-- SECTION 1: CLASS FEED -->
+      <div id="sectionFeed" class="section-enter">
+        <div class="card">
+          <h3>Post an Update or Question</h3>
+          <textarea id="newPostContent" rows="3" placeholder="Share notes, reminders, or ask a question to the class..."></textarea>
+          <button onclick="publishPost()">Publish to Live Feed</button>
+        </div>
+        <div id="feedList"></div>
+      </div>
+
+      <!-- SECTION 2: EXPANDED LIVE CLASS CHAT -->
+      <div id="sectionChat" class="hidden section-enter">
+        <div class="card chat-card">
+          <div class="chat-controls">
+            <div>
+              <h3 style="margin:0;">Real-Time Classroom Chat</h3>
+              <div id="chatSubtitle" style="font-size:0.78rem;color:var(--muted);margin-top:2px;">Group &amp; 1-on-1 messaging</div>
+            </div>
+            <div class="chat-selects">
+              <select id="chatChannel" style="width:auto;margin:0;padding:7px 11px;" onchange="onChatChannelChange()">
+                <option value="general">🌐 All Class (Students &amp; Teachers)</option>
+                <option value="doubts">❓ Study &amp; Exam Doubts</option>
+                <option value="private">🔒 Private Message (1-on-1)</option>
+              </select>
+              <select id="privateRecipient" class="hidden" style="width:auto;margin:0;padding:7px 11px;" onchange="renderChat()"></select>
+              <button id="clearChatBtn" class="danger sm hidden" onclick="clearCurrentChat()">Clear Channel</button>
+            </div>
+          </div>
+          <div id="chatMessages" class="chat-box"></div>
+          <div class="chat-input-row">
+            <input id="chatInput" placeholder="Type a live message..." onkeydown="if(event.key==='Enter') sendChat()" />
+            <button onclick="sendChat()">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 3: ATTENDANCE -->
+      <div id="sectionAttendance" class="hidden section-enter">
+        <div id="attendanceMarkCard" class="card hidden">
+          <h3>Mark Class Attendance</h3>
+          <label for="attendanceDate">Date</label>
+          <input type="date" id="attendanceDate" onchange="loadAttendanceDraftForDate()" style="max-width:240px;" />
+
+          <div class="table-wrap">
+            <table class="att-table">
+              <thead>
+                <tr>
+                  <th>Student Name</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="attendanceMarkBody"></tbody>
+            </table>
+          </div>
+
+          <button class="success" onclick="submitAttendance()">Submit Attendance</button>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+            <div>
+              <h3 id="attendanceReportsTitle" style="margin-bottom:4px;">Attendance Reports</h3>
+              <p id="attendanceReportsSubtitle" style="font-size:0.84rem;color:var(--muted);"></p>
+            </div>
+            <div>
+              <label for="attendanceMonthFilter" style="margin-bottom:4px;">Select Month</label>
+              <input type="month" id="attendanceMonthFilter" onchange="renderAttendanceSection()" style="margin:0;padding:7px 10px;width:auto;" />
+            </div>
+          </div>
+
+          <div id="attendanceMonthlySummary"></div>
+          <div id="attendanceReportsList"></div>
+        </div>
+      </div>
+
+      <!-- SECTION 4: ADMIN PANEL -->
+      <div id="sectionAdmin" class="hidden section-enter">
+        <div class="card">
+          <h3>Update Live Announcement &amp; Trivia</h3>
+          <label>Class Announcement Banner</label>
+          <input id="adminBannerInput" placeholder="Enter urgent notice for all phones..." />
+          <label>OT Fact / Daily Trivia</label>
+          <input id="adminTriviaInput" placeholder="Enter a quick OT fact or study prompt..." />
+          <button class="success" onclick="saveClassroomMeta()">Update Live Banner &amp; Trivia</button>
+        </div>
+
+        <div class="card">
+          <h3>Add New Student or Teacher Account</h3>
+          <div class="grid-2">
+            <div>
+              <label>Full Name</label>
+              <input id="newUserName" placeholder="e.g., Rahul Sharma" />
+            </div>
+            <div>
+              <label>Role</label>
+              <select id="newUserRole">
+                <option value="student">Student</option>
+                <option value="teacher">Teacher</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div>
+              <label>User ID (Login Username)</label>
+              <input id="newUserId" placeholder="e.g., rahul01" />
+            </div>
+            <div>
+              <label>Password</label>
+              <input id="newUserPass" placeholder="Set password" />
+            </div>
+          </div>
+          <button onclick="addUserAccount()">Add User to Cloud Database</button>
+        </div>
+
+        <div class="card">
+          <h3>Registered Classroom Accounts (<span id="userCount">0</span>)</h3>
+          <p style="font-size:0.84rem;color:var(--muted);margin-bottom:12px;">All accounts below sync live across every student and teacher phone automatically.</p>
+          <div id="usersList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCrvAaCLnVIVgwEttwoGcqtN3uxQFWaSS4",
+      authDomain: "ot-connect-17f76.firebaseapp.com",
+      databaseURL: "https://ot-connect-17f76-default-rtdb.firebaseio.com",
+      projectId: "ot-connect-17f76",
+      storageBucket: "ot-connect-17f76.firebasestorage.app",
+      messagingSenderId: "853189773316",
+      appId: "1:853189773316:web:a8d5320265febd85890d51",
+      measurementId: "G-TG4QXFD9PT"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.database();
+
+    let state = {
+      users: {},
+      meta: {
+        banner: "Welcome to OT Connect — Live Classroom Hub!",
+        trivia: "Occupational therapy focuses on enabling meaningful daily activities across the lifespan."
+      },
+      posts: {},
+      chats: { general: {}, doubts: {} },
+      attendance: {}
+    };
+
+    let currentUser = null;
+    let activeTab = "feed";
+
+    // Close top-right menu when clicking outside
+    document.addEventListener("click", (e) => {
+      const dropdown = document.getElementById("navDropdown");
+      const toggleBtn = document.getElementById("menuToggleBtn");
+      if (!dropdown || dropdown.classList.contains("hidden")) return;
+      if (!dropdown.contains(e.target) && (!toggleBtn || !toggleBtn.contains(e.target))) {
+        dropdown.classList.add("hidden");
+      }
+    });
+
+    function toggleNavMenu(e) {
+      if (e) e.stopPropagation();
+      const dropdown = document.getElementById("navDropdown");
+      dropdown.classList.toggle("hidden");
+    }
+
+    function selectMenuTab(tab) {
+      switchTab(tab);
+      document.getElementById("navDropdown").classList.add("hidden");
+    }
+
+    db.ref(".info/connected").on("value", (snap) => {
+      const badge = document.getElementById("connStatus");
+      const text = document.getElementById("connText");
+      if (snap.val() === true) {
+        badge.classList.remove("offline");
+        text.textContent = "Live Cloud Sync";
+      } else {
+        badge.classList.add("offline");
+        text.textContent = "Offline / Reconnecting";
+      }
+    });
+
+    db.ref("ot_connect/users").on("value", (snap) => {
+      state.users = snap.val() || {};
+      document.getElementById("authNotice").classList.add("hidden");
+
+      const hasAdmin = Object.values(state.users).some(u => u.role === "admin");
+      const firstTimeBox = document.getElementById("firstTimeAdminBox");
+      if (!hasAdmin) {
+        firstTimeBox.classList.remove("hidden");
+      } else {
+        firstTimeBox.classList.add("hidden");
+        document.getElementById("adminSetupForm").classList.add("hidden");
+        document.getElementById("loginForm").classList.remove("hidden");
+      }
+
+      const savedId = sessionStorage.getItem("ot_logged_user");
+      if (savedId && state.users[savedId] && !currentUser) {
+        currentUser = state.users[savedId];
+        enterHub();
+      } else if (currentUser && !state.users[currentUser.id]) {
+        logout();
+      }
+
+      populatePrivateRecipients();
+      renderUsersList();
+      renderAttendanceSection();
+    }, (err) => {
+      document.getElementById("authNotice").classList.add("hidden");
+      showAuthError("Database connection blocked: " + err.message + ". Make sure Realtime Database is in Test Mode.");
+    });
+
+    db.ref("ot_connect/meta").on("value", (snap) => {
+      if (snap.val()) {
+        state.meta = { ...state.meta, ...snap.val() };
+      }
+      document.getElementById("bannerDisplay").textContent = state.meta.banner;
+      document.getElementById("triviaDisplay").textContent = state.meta.trivia;
+      const bIn = document.getElementById("adminBannerInput");
+      const tIn = document.getElementById("adminTriviaInput");
+      if (bIn && document.activeElement !== bIn) bIn.value = state.meta.banner;
+      if (tIn && document.activeElement !== tIn) tIn.value = state.meta.trivia;
+    });
+
+    db.ref("ot_connect/posts").on("value", (snap) => {
+      state.posts = snap.val() || {};
+      renderFeed();
+    });
+
+    db.ref("ot_connect/chats").on("value", (snap) => {
+      state.chats = snap.val() || { general: {}, doubts: {} };
+      renderChat();
+    });
+
+    db.ref("ot_connect/attendance").on("value", (snap) => {
+      state.attendance = snap.val() || {};
+      renderAttendanceSection();
+    });
+
+    function showAuthError(msg) {
+      const el = document.getElementById("authError");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+    function clearAuthError() {
+      document.getElementById("authError").classList.add("hidden");
+    }
+
+    function showAdminSetup() {
+      clearAuthError();
+      document.getElementById("adminSetupForm").classList.remove("hidden");
+      document.getElementById("loginForm").classList.add("hidden");
+    }
+    function hideAdminSetup() {
+      clearAuthError();
+      document.getElementById("adminSetupForm").classList.add("hidden");
+      document.getElementById("loginForm").classList.remove("hidden");
+    }
+
+    function createInitialAdmin() {
+      clearAuthError();
+      const name = document.getElementById("setupAdminName").value.trim();
+      const id = document.getElementById("setupAdminId").value.trim().toLowerCase();
+      const password = document.getElementById("setupAdminPass").value;
+      if (!name || !id || !password) return showAuthError("Please fill in Name, Admin User ID, and Password.");
+      if (!/^[a-z0-9._-]+$/.test(id)) return showAuthError("User ID can only use letters, numbers, dots, underscores, or hyphens.");
+
+      const adminObj = { id, name, password, role: "admin", createdAt: Date.now() };
+      db.ref("ot_connect/users/" + id).set(adminObj).then(() => {
+        currentUser = adminObj;
+        sessionStorage.setItem("ot_logged_user", id);
+        enterHub();
+      }).catch(e => showAuthError(e.message));
+    }
+
+    function login() {
+      clearAuthError();
+      const id = document.getElementById("loginUserId").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+      if (!id || !password) return showAuthError("Enter both User ID and Password.");
+      const user = state.users[id];
+      if (!user || user.password !== password) {
+        return showAuthError("Invalid User ID or Password.");
+      }
+      currentUser = user;
+      sessionStorage.setItem("ot_logged_user", id);
+      enterHub();
+    }
+
+    function logout() {
+      currentUser = null;
+      sessionStorage.removeItem("ot_logged_user");
+      document.getElementById("navDropdown").classList.add("hidden");
+      document.getElementById("hubView").classList.add("hidden");
+      document.getElementById("headerUser").classList.add("hidden");
+      document.getElementById("authView").classList.remove("hidden");
+      document.getElementById("loginPassword").value = "";
+    }
+
+    function enterHub() {
+      document.getElementById("authView").classList.add("hidden");
+      document.getElementById("hubView").classList.remove("hidden");
+      document.getElementById("headerUser").classList.remove("hidden");
+      document.getElementById("menuUserName").textContent = currentUser.name;
+      document.getElementById("menuUserRole").textContent = `Role: ${currentUser.role.toUpperCase()}`;
+
+      const attLabel = currentUser.role === "teacher" ? "📋 Attendance" : "📋 My Attendance";
+      document.getElementById("menuAttendanceLabel").textContent = attLabel;
+
+      if (currentUser.role === "admin") {
+        document.getElementById("menuAdmin").classList.remove("hidden");
+        document.getElementById("clearChatBtn").classList.remove("hidden");
+      } else {
+        document.getElementById("menuAdmin").classList.add("hidden");
+        document.getElementById("clearChatBtn").classList.add("hidden");
+      }
+
+      const todayStr = getTodayLocalDate();
+      const dateInput = document.getElementById("attendanceDate");
+      if (dateInput && !dateInput.value) {
+        dateInput.value = todayStr;
+      }
+      const monthInput = document.getElementById("attendanceMonthFilter");
+      if (monthInput && !monthInput.value) {
+        monthInput.value = todayStr.slice(0, 7);
+      }
+
+      switchTab(activeTab || "feed");
+      populatePrivateRecipients();
+      renderFeed();
+      renderChat();
+      renderUsersList();
+      renderAttendanceSection();
+    }
+
+    function switchTab(tab) {
+      if (tab === "admin" && (!currentUser || currentUser.role !== "admin")) {
+        tab = "feed";
+      }
+      activeTab = tab;
+
+      ["feed", "chat", "attendance", "admin"].forEach(t => {
+        const sec = document.getElementById("section" + t.charAt(0).toUpperCase() + t.slice(1));
+        const menuBtn = document.getElementById("menu" + t.charAt(0).toUpperCase() + t.slice(1));
+        const isMatch = t === tab;
+
+        if (sec) {
+          sec.classList.toggle("hidden", !isMatch);
+          if (isMatch) {
+            sec.classList.remove("section-enter");
+            void sec.offsetWidth;
+            sec.classList.add("section-enter");
+          }
+        }
+        if (menuBtn) {
+          menuBtn.classList.toggle("active", isMatch);
+        }
+      });
+
+      const sectionNames = {
+        feed: "📰 Class Feed",
+        chat: "💬 Live Class Chat",
+        attendance: currentUser && currentUser.role === "teacher" ? "📋 Attendance" : "📋 My Attendance",
+        admin: "⚙️ Admin Control Panel"
+      };
+      document.getElementById("activeSectionLabel").textContent = sectionNames[tab] || "📰 Class Feed";
+
+      if (tab === "chat") {
+        populatePrivateRecipients();
+        renderChat();
+      } else if (tab === "attendance") {
+        renderAttendanceSection();
+      }
+    }
+
+    function publishPost() {
+      const content = document.getElementById("newPostContent").value.trim();
+      if (!content || !currentUser) return;
+      const postRef = db.ref("ot_connect/posts").push();
+      postRef.set({
+        id: postRef.key,
+        authorId: currentUser.id,
+        authorName: currentUser.name,
+        authorRole: currentUser.role,
+        content,
+        timestamp: Date.now(),
+        likes: {},
+        replies: {}
+      });
+      document.getElementById("newPostContent").value = "";
+    }
+
+    function toggleLike(postId) {
+      if (!currentUser) return;
+      const likeRef = db.ref(`ot_connect/posts/${postId}/likes/${currentUser.id}`);
+      const post = state.posts[postId];
+      if (post && post.likes && post.likes[currentUser.id]) {
+        likeRef.remove();
+      } else {
+        likeRef.set(true);
+      }
+    }
+
+    function addReply(postId) {
+      const input = document.getElementById("replyInput_" + postId);
+      const text = input.value.trim();
+      if (!text || !currentUser) return;
+      db.ref(`ot_connect/posts/${postId}/replies`).push({
+        authorName: currentUser.name,
+        authorRole: currentUser.role,
+        text,
+        timestamp: Date.now()
+      });
+      input.value = "";
+    }
+
+    function deletePost(postId) {
+      if (confirm("Delete this post for everyone?")) {
+        db.ref("ot_connect/posts/" + postId).remove();
+      }
+    }
+
+    function renderFeed() {
+      const list = document.getElementById("feedList");
+      const items = Object.values(state.posts).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      if (!items.length) {
+        list.innerHTML = `<div class="card" style="color:var(--muted);text-align:center;">No posts yet. Be the first to share an update!</div>`;
+        return;
+      }
+      list.innerHTML = items.map(p => {
+        const likeCount = p.likes ? Object.keys(p.likes).length : 0;
+        const likedByMe = currentUser && p.likes && p.likes[currentUser.id];
+        const replies = p.replies ? Object.values(p.replies).sort((a,b) => a.timestamp - b.timestamp) : [];
+        const canDelete = currentUser && (currentUser.role === "admin" || currentUser.id === p.authorId);
+
+        return `
+          <div class="post-item">
+            <div class="meta">
+              <span><strong>${escapeHtml(p.authorName)}</strong> <span class="role-badge ${p.authorRole}">${escapeHtml(p.authorRole)}</span></span>
+              <span>${formatTime(p.timestamp)}</span>
+            </div>
+            <div class="post-body">${escapeHtml(p.content)}</div>
+            <div class="actions">
+              <button class="secondary sm" onclick="toggleLike('${p.id}')">${likedByMe ? "❤️" : "🤍"} ${likeCount}</button>
+              ${canDelete ? `<button class="danger sm" onclick="deletePost('${p.id}')">Delete</button>` : ""}
+            </div>
+            <div class="replies">
+              ${replies.map(r => `
+                <div class="reply-item">
+                  <strong>${escapeHtml(r.authorName)}</strong> <span class="role-badge ${r.authorRole}">${escapeHtml(r.authorRole)}</span>: ${escapeHtml(r.text)}
+                </div>
+              `).join("")}
+              <div style="display:flex;gap:6px;margin-top:8px;">
+                <input id="replyInput_${p.id}" style="margin:0;padding:7px 10px;font-size:0.85rem;" placeholder="Write a reply..." onkeydown="if(event.key==='Enter') addReply('${p.id}')" />
+                <button class="secondary sm" onclick="addReply('${p.id}')">Reply</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Live Chat & Private Messaging Functions
+    function populatePrivateRecipients() {
+      const sel = document.getElementById("privateRecipient");
+      if (!sel || !currentUser) return;
+      const prev = sel.value;
+      const others = Object.values(state.users)
+        .filter(u => u.id !== currentUser.id)
+        .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+
+      if (!others.length) {
+        sel.innerHTML = `<option value="">No other users added yet</option>`;
+        return;
+      }
+
+      sel.innerHTML = others.map(u =>
+        `<option value="${escapeHtml(u.id)}">To: ${escapeHtml(u.name)} (${escapeHtml(u.role)})</option>`
+      ).join("");
+
+      if (prev && others.some(u => u.id === prev)) {
+        sel.value = prev;
+      }
+    }
+
+    function getActiveChatPath() {
+      const channel = document.getElementById("chatChannel").value;
+      if (channel !== "private") return channel;
+      const otherId = document.getElementById("privateRecipient").value;
+      if (!currentUser || !otherId) return null;
+      const pair = [currentUser.id, otherId].sort().join("__");
+      return `private_${pair}`;
+    }
+
+    function onChatChannelChange() {
+      const channel = document.getElementById("chatChannel").value;
+      const recipientSel = document.getElementById("privateRecipient");
+      const subtitle = document.getElementById("chatSubtitle");
+      if (channel === "private") {
+        populatePrivateRecipients();
+        recipientSel.classList.remove("hidden");
+        if (subtitle) subtitle.textContent = "Private 1-on-1 conversation";
+      } else {
+        recipientSel.classList.add("hidden");
+        if (subtitle) {
+          subtitle.textContent = channel === "doubts" ? "Study & exam doubts room" : "Whole-class live chat";
+        }
+      }
+      renderChat();
+    }
+
+    function sendChat() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      const chatPath = getActiveChatPath();
+      if (!text || !currentUser || !chatPath) return;
+
+      db.ref(`ot_connect/chats/${chatPath}`).push({
+        senderId: currentUser.id,
+        senderName: currentUser.name,
+        senderRole: currentUser.role,
+        text,
+        timestamp: Date.now()
+      });
+      input.value = "";
+    }
+
+    function deleteChatMessage(chatPath, msgKey) {
+      if (!currentUser || !chatPath || !msgKey) return;
+      if (confirm("Delete this message?")) {
+        db.ref(`ot_connect/chats/${chatPath}/${msgKey}`).remove();
+      }
+    }
+
+    function clearCurrentChat() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const chatPath = getActiveChatPath();
+      if (!chatPath) return;
+      if (confirm("Clear ALL messages in this chat channel?")) {
+        db.ref(`ot_connect/chats/${chatPath}`).remove();
+      }
+    }
+
+    function renderChat() {
+      const box = document.getElementById("chatMessages");
+      const channel = document.getElementById("chatChannel").value;
+      const chatPath = getActiveChatPath();
+
+      if (channel === "private" && !chatPath) {
+        box.innerHTML = `<div style="color:var(--muted);text-align:center;margin:auto;">Add another user in the Admin Control Panel to start a private chat.</div>`;
+        return;
+      }
+
+      const rawMsgs = (state.chats && chatPath && state.chats[chatPath]) ? state.chats[chatPath] : {};
+      const entries = Object.entries(rawMsgs)
+        .map(([key, val]) => ({ key, ...val }))
+        .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+
+      if (!entries.length) {
+        box.innerHTML = `<div style="color:var(--muted);text-align:center;margin:auto;">${
+          channel === "private" ? "No private messages yet. Start a 1-on-1 conversation!" : "No messages in this channel yet. Say hello!"
+        }</div>`;
+        return;
+      }
+
+      box.innerHTML = entries.map(m => {
+        const mine = currentUser && m.senderId === currentUser.id;
+        const canDelete = currentUser && (currentUser.role === "admin" || mine);
+        return `
+          <div class="chat-msg ${mine ? "mine" : ""}">
+            <div class="chat-sender">
+              <span>${escapeHtml(m.senderName)} (${escapeHtml(m.senderRole)}) • ${formatTime(m.timestamp)}</span>
+              ${canDelete ? `<button class="msg-del-btn" onclick="deleteChatMessage('${escapeHtml(chatPath)}', '${escapeHtml(m.key)}')">Delete</button>` : ""}
+            </div>
+            <div>${escapeHtml(m.text)}</div>
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // Attendance Functions (Teachers Only Mark; Students & Admin Act as Students)
+    function getTodayLocalDate() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatReadableDate(dateStr) {
+      if (!dateStr) return "";
+      const parts = dateStr.split("-");
+      if (parts.length !== 3) return dateStr;
+      const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return dt.toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" });
+    }
+
+    function formatReadableMonth(monthStr) {
+      if (!monthStr) return "";
+      const parts = monthStr.split("-");
+      if (parts.length !== 2) return monthStr;
+      const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+      return dt.toLocaleDateString([], { year: "numeric", month: "long" });
+    }
+
+    function statusBadgeHtml(status) {
+      const s = (status || "present").toLowerCase();
+      const label = s.charAt(0).toUpperCase() + s.slice(1);
+      const cls = s === "absent" ? "status-absent" : (s === "leave" ? "status-leave" : "status-present");
+      return `<span class="status-pill ${cls}">${escapeHtml(label)}</span>`;
+    }
+
+    function pctBadgeHtml(pct) {
+      const num = Number(pct) || 0;
+      const cls = num >= 75 ? "good" : "low";
+      return `<span class="pct-pill ${cls}">${num.toFixed(1)}%</span>`;
+    }
+
+    function getAttendanceStudents() {
+      return Object.values(state.users)
+        .filter(u => u.role === "student" || u.role === "admin")
+        .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    }
+
+    function loadAttendanceDraftForDate() {
+      if (!currentUser || currentUser.role !== "teacher") return;
+      const dateInput = document.getElementById("attendanceDate");
+      if (!dateInput.value) dateInput.value = getTodayLocalDate();
+      const selectedDate = dateInput.value;
+
+      const students = getAttendanceStudents();
+      const tbody = document.getElementById("attendanceMarkBody");
+      if (!students.length) {
+        tbody.innerHTML = `<tr><td colspan="2" style="color:var(--muted);">No student accounts found.</td></tr>`;
+        return;
+      }
+
+      const existingRecord = (state.attendance && state.attendance[selectedDate] && state.attendance[selectedDate].records)
+        ? state.attendance[selectedDate].records
+        : {};
+
+      tbody.innerHTML = students.map(stu => {
+        const currentStatus = (existingRecord[stu.id] && existingRecord[stu.id].status) || "present";
+        return `
+          <tr>
+            <td><strong>${escapeHtml(stu.name)}</strong></td>
+            <td>
+              <select class="att-status-select" data-student-id="${escapeHtml(stu.id)}" data-student-name="${escapeHtml(stu.name)}" style="margin:0;padding:6px 10px;width:auto;">
+                <option value="present" ${currentStatus === "present" ? "selected" : ""}>Present</option>
+                <option value="absent" ${currentStatus === "absent" ? "selected" : ""}>Absent</option>
+                <option value="leave" ${currentStatus === "leave" ? "selected" : ""}>Leave</option>
+              </select>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function submitAttendance() {
+      if (!currentUser || currentUser.role !== "teacher") return;
+      const dateStr = document.getElementById("attendanceDate").value;
+      if (!dateStr) return alert("Please select a date.");
+
+      const selects = document.querySelectorAll(".att-status-select");
+      if (!selects.length) return alert("No students available to record attendance.");
+
+      const records = {};
+      selects.forEach(sel => {
+        const sid = sel.getAttribute("data-student-id");
+        const sname = sel.getAttribute("data-student-name");
+        records[sid] = {
+          studentName: sname,
+          status: sel.value
+        };
+      });
+
+      db.ref("ot_connect/attendance/" + dateStr).set({
+        date: dateStr,
+        markedBy: currentUser.name,
+        markedByRole: currentUser.role,
+        updatedAt: Date.now(),
+        records
+      }).then(() => {
+        alert(`Attendance report for ${formatReadableDate(dateStr)} saved!`);
+      });
+    }
+
+    function deleteAttendanceReport(dateStr) {
+      if (!currentUser || currentUser.role !== "teacher") return;
+      if (confirm(`Delete the attendance report for ${formatReadableDate(dateStr)}?`)) {
+        db.ref("ot_connect/attendance/" + dateStr).remove();
+      }
+    }
+
+    function renderAttendanceSection() {
+      if (!currentUser) return;
+      const isTeacher = currentUser.role === "teacher";
+      const markCard = document.getElementById("attendanceMarkCard");
+      const titleEl = document.getElementById("attendanceReportsTitle");
+      const subEl = document.getElementById("attendanceReportsSubtitle");
+      const summaryEl = document.getElementById("attendanceMonthlySummary");
+      const listEl = document.getElementById("attendanceReportsList");
+
+      const monthInput = document.getElementById("attendanceMonthFilter");
+      if (monthInput && !monthInput.value) {
+        monthInput.value = getTodayLocalDate().slice(0, 7);
+      }
+      const selectedMonth = monthInput ? monthInput.value : getTodayLocalDate().slice(0, 7);
+
+      const allReports = Object.values(state.attendance || {})
+        .filter(r => r && r.date)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const monthReports = selectedMonth
+        ? allReports.filter(r => r.date.startsWith(selectedMonth))
+        : allReports;
+
+      const workingDays = monthReports.length;
+
+      if (isTeacher) {
+        markCard.classList.remove("hidden");
+        loadAttendanceDraftForDate();
+        titleEl.textContent = "Class Attendance Reports & Monthly Percentage";
+        subEl.textContent = `Working days are calculated from dates where attendance was taken (${workingDays} day${workingDays === 1 ? "" : "s"} in ${formatReadableMonth(selectedMonth)}).`;
+
+        if (!monthReports.length) {
+          summaryEl.innerHTML = "";
+          listEl.innerHTML = `<div style="color:var(--muted);padding:8px 0;">No attendance taken in ${escapeHtml(formatReadableMonth(selectedMonth))} yet.</div>`;
+          return;
+        }
+
+        const studentMap = {};
+        getAttendanceStudents().forEach(s => {
+          studentMap[s.id] = { id: s.id, name: s.name, present: 0, absent: 0, leave: 0, recordedDays: 0 };
+        });
+
+        monthReports.forEach(rep => {
+          Object.entries(rep.records || {}).forEach(([sid, rec]) => {
+            if (!studentMap[sid]) {
+              studentMap[sid] = {
+                id: sid,
+                name: (state.users[sid] && state.users[sid].name) || rec.studentName || sid,
+                present: 0,
+                absent: 0,
+                leave: 0,
+                recordedDays: 0
+              };
+            }
+            const st = (rec.status || "present").toLowerCase();
+            studentMap[sid].recordedDays += 1;
+            if (st === "present") studentMap[sid].present += 1;
+            else if (st === "absent") studentMap[sid].absent += 1;
+            else if (st === "leave") studentMap[sid].leave += 1;
+          });
+        });
+
+        const summaryRows = Object.values(studentMap).sort((a, b) => a.name.localeCompare(b.name));
+        summaryEl.innerHTML = `
+          <div class="report-card" style="margin-bottom:16px;">
+            <div style="margin-bottom:10px;">
+              <strong>📊 Monthly Student Attendance Summary — ${escapeHtml(formatReadableMonth(selectedMonth))}</strong>
+              <span style="font-size:0.8rem;color:var(--muted);margin-left:8px;">(Total Working Days: ${workingDays})</span>
+            </div>
+            <div class="table-wrap" style="margin-bottom:0;">
+              <table class="att-table">
+                <thead>
+                  <tr>
+                    <th>Student Name</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Leave</th>
+                    <th>Working Days</th>
+                    <th>Attendance %</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${summaryRows.map(s => {
+                    const denom = workingDays > 0 ? workingDays : 1;
+                    const pct = (s.present / denom) * 100;
+                    return `
+                      <tr>
+                        <td><strong>${escapeHtml(s.name)}</strong></td>
+                        <td>${s.present}</td>
+                        <td>${s.absent}</td>
+                        <td>${s.leave}</td>
+                        <td>${workingDays}</td>
+                        <td>${pctBadgeHtml(pct)}</td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        listEl.innerHTML = monthReports.map(rep => {
+          const rows = Object.entries(rep.records || {})
+            .map(([sid, rec]) => ({
+              id: sid,
+              name: (state.users[sid] && state.users[sid].name) || rec.studentName || sid,
+              status: rec.status || "present"
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name));
+
+          const presentCount = rows.filter(r => r.status === "present").length;
+          const absentCount = rows.filter(r => r.status === "absent").length;
+          const leaveCount = rows.filter(r => r.status === "leave").length;
+
+          return `
+            <div class="report-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                <div>
+                  <strong>📅 ${escapeHtml(formatReadableDate(rep.date))}</strong>
+                  <span style="font-size:0.8rem;color:var(--muted);margin-left:8px;">Marked by ${escapeHtml(rep.markedBy || "Teacher")}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span style="font-size:0.8rem;color:var(--muted);">P: ${presentCount} • A: ${absentCount} • L: ${leaveCount}</span>
+                  <button class="danger sm" onclick="deleteAttendanceReport('${escapeHtml(rep.date)}')">Delete</button>
+                </div>
+              </div>
+              <div class="table-wrap" style="margin-bottom:0;">
+                <table class="att-table">
+                  <thead>
+                    <tr>
+                      <th>Student Name</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${rows.map(r => `
+                      <tr>
+                        <td>${escapeHtml(r.name)}</td>
+                        <td>${statusBadgeHtml(r.status)}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } else {
+        markCard.classList.add("hidden");
+        titleEl.textContent = "My Attendance & Monthly Percentage";
+        subEl.textContent = "View-only attendance report for your account. Working days are based on days attendance was recorded.";
+
+        if (!monthReports.length) {
+          summaryEl.innerHTML = "";
+          listEl.innerHTML = `<div style="color:var(--muted);padding:8px 0;">No attendance recorded in ${escapeHtml(formatReadableMonth(selectedMonth))} yet.</div>`;
+          return;
+        }
+
+        let presentDays = 0;
+        let absentDays = 0;
+        let leaveDays = 0;
+
+        const studentRows = monthReports.map(rep => {
+          const myRec = rep.records && rep.records[currentUser.id];
+          const myStatus = myRec ? (myRec.status || "present").toLowerCase() : null;
+          if (myStatus === "present") presentDays += 1;
+          else if (myStatus === "absent") absentDays += 1;
+          else if (myStatus === "leave") leaveDays += 1;
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(formatReadableDate(rep.date))}</strong></td>
+              <td>${myRec ? statusBadgeHtml(myStatus) : `<span style="color:var(--muted);font-size:0.85rem;">Not Recorded</span>`}</td>
+            </tr>
+          `;
+        }).join("");
+
+        const pct = workingDays > 0 ? (presentDays / workingDays) * 100 : 0;
+
+        summaryEl.innerHTML = `
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div class="stat-num" style="color:${pct >= 75 ? "var(--accent)" : "var(--danger)"};">${pct.toFixed(1)}%</div>
+              <div class="stat-lbl">Attendance %</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num">${workingDays}</div>
+              <div class="stat-lbl">Working Days</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" style="color:var(--accent);">${presentDays}</div>
+              <div class="stat-lbl">Present</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" style="color:var(--danger);">${absentDays}</div>
+              <div class="stat-lbl">Absent</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" style="color:var(--warning);">${leaveDays}</div>
+              <div class="stat-lbl">Leave</div>
+            </div>
+          </div>
+        `;
+
+        listEl.innerHTML = `
+          <div class="table-wrap" style="margin-bottom:0;">
+            <table class="att-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Your Status</th>
+                </tr>
+              </thead>
+              <tbody>${studentRows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    // Admin Functions
+    function saveClassroomMeta() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const banner = document.getElementById("adminBannerInput").value.trim();
+      const trivia = document.getElementById("adminTriviaInput").value.trim();
+      db.ref("ot_connect/meta").set({ banner, trivia }).then(() => {
+        alert("Live banner & trivia updated across all devices!");
+      });
+    }
+
+    function addUserAccount() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const name = document.getElementById("newUserName").value.trim();
+      const role = document.getElementById("newUserRole").value;
+      const id = document.getElementById("newUserId").value.trim().toLowerCase();
+      const password = document.getElementById("newUserPass").value;
+
+      if (!name || !id || !password) return alert("Please fill in Name, User ID, and Password.");
+      if (!/^[a-z0-9._-]+$/.test(id)) return alert("User ID can only contain letters, numbers, dots, underscores, or hyphens.");
+
+      db.ref("ot_connect/users/" + id).set({
+        id, name, role, password, createdAt: Date.now()
+      }).then(() => {
+        document.getElementById("newUserName").value = "";
+        document.getElementById("newUserId").value = "";
+        document.getElementById("newUserPass").value = "";
+        alert(`Account "${id}" added! They can log in immediately on their phone.`);
+      });
+    }
+
+    function removeUser(id) {
+      if (currentUser && id === currentUser.id) return alert("You cannot delete your own active Admin account.");
+      if (confirm(`Remove user "${id}"?`)) {
+        db.ref("ot_connect/users/" + id).remove();
+      }
+    }
+
+    function renderUsersList() {
+      const container = document.getElementById("usersList");
+      const users = Object.values(state.users);
+      document.getElementById("userCount").textContent = users.length;
+      container.innerHTML = users.map(u => `
+        <div class="user-row" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <strong>${escapeHtml(u.name)}</strong> <span class="role-badge ${u.role}">${escapeHtml(u.role)}</span>
+            <div style="font-size:0.82rem;color:var(--muted);margin-top:3px;">User ID: <code>${escapeHtml(u.id)}</code> • Password: <code>${escapeHtml(u.password)}</code></div>
+          </div>
+          ${currentUser && u.id !== currentUser.id ? `<button class="danger sm" onclick="removeUser('${u.id}')">Remove</button>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function formatTime(ts) {
+      if (!ts) return "";
+      return new Date(ts).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+  </script>
+</body>
+</html>
