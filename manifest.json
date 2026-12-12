@@ -1,0 +1,32 @@
+{
+  "id": "/ot-connect/",
+  "name": "OT Connect",
+  "short_name": "OT Connect",
+  "description": "OT Connect - Live Classroom Hub",
+  "start_url": "/ot-connect/",
+  "scope": "/ot-connect/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B1220",
+  "theme_color": "#0B1220",
+  "icons": [
+    {
+      "src": "/ot-connect/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ot-connect/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ot-connect/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
