@@ -1417,6 +1417,16 @@
       }
     }
   </style>
+  
+<link rel="manifest" href="/ot-connect/manifest.json">
+
+<meta name="theme-color" content="#0B1220">
+
+<meta name="mobile-web-app-capable" content="yes">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
 
@@ -3233,5 +3243,18 @@
       }[s]));
     }
   </script>
+  
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register(
+      "/ot-connect/service-worker.js",
+      { scope: "/ot-connect/" }
+    ).catch(error => {
+      console.error("Service Worker registration failed:", error);
+    });
+  });
+}
+</script>
 </body>
 </html>
