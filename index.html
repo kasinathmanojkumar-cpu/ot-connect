@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OT Connect — Live Classroom Hub</title>
+  <!-- Firebase Compat SDKs for single-file real-time sync -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    .hidden { display: none !important; }
+    .container { max-width: 960px; margin: 0 auto; padding: 16px; width: 100%; }
+
+    /* Header & Status */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; }
+    .live-badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .live-badge.offline {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    h2, h3 { margin-bottom: 12px; font-weight: 600; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: var(--surface-2); border: 1px solid var(--border); }
+    button.secondary:hover { background: #334155; }
+    button.success { background: var(--accent); color: #052e16; }
+    button.danger { background: var(--danger); }
+    button.sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    /* Auth Screen */
+    .auth-box { max-width: 420px; margin: 40px auto; }
+    .error-msg { color: #fca5a5; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 0.88rem; }
+    .info-msg { color: #93c5fd; background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3); padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 0.88rem; }
+
+    /* Banner & Trivia */
+    .banner {
+      background: linear-gradient(135deg, #1d4ed8, #0f766e);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .banner-tag { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.85; font-weight: 700; }
+    .banner-text { font-size: 1.05rem; font-weight: 600; margin-top: 4px; }
+
+    /* Navigation Tabs */
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
+    .tab-btn { background: var(--surface); border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Feed & Chat */
+    .post-item, .user-row {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .meta { font-size: 0.8rem; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 6px; flex-wrap: wrap; gap: 6px; }
+    .role-badge {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      font-weight: 700;
+      background: rgba(59,130,246,0.2);
+      color: #93c5fd;
+    }
+    .role-badge.admin { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .role-badge.teacher { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .post-body { line-height: 1.5; margin-bottom: 10px; white-space: pre-wrap; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .replies { margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--border); }
+    .reply-item { font-size: 0.88rem; margin-top: 8px; background: rgba(15,23,42,0.5); padding: 8px 10px; border-radius: 8px; }
+
+    /* Live Chat Box */
+    .chat-box {
+      height: 360px;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .chat-msg {
+      max-width: 82%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      align-self: flex-start;
+    }
+    .chat-msg.mine {
+      background: #1e3a8a;
+      border-color: #3b82f6;
+      align-self: flex-end;
+    }
+    .chat-sender { font-size: 0.74rem; color: var(--muted); margin-bottom: 3px; }
+    .chat-input-row { display: flex; gap: 8px; }
+    .chat-input-row input { margin-bottom: 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span>🎓 OT Connect</span>
+      <span id="connStatus" class="live-badge"><span class="dot"></span><span id="connText">Connecting...</span></span>
+    </div>
+    <div id="headerUser" class="hidden" style="display:flex;align-items:center;gap:10px;">
+      <span id="currentUserLabel" style="font-size:0.88rem;color:var(--muted);"></span>
+      <button class="secondary sm" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- AUTH VIEW -->
+    <div id="authView" class="auth-box card">
+      <h2>Sign In to OT Connect</h2>
+      <div id="authNotice" class="info-msg">Syncing with classroom cloud database...</div>
+      <div id="authError" class="error-msg hidden"></div>
+
+      <!-- First-time Admin setup (shown ONLY until an Admin account is created in Firebase) -->
+      <div id="firstTimeAdminBox" class="hidden" style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border);">
+        <p style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;">No Admin account exists in the cloud yet. Claim your permanent Admin login:</p>
+        <button class="success" style="width:100%;" onclick="showAdminSetup()">First-Time Admin Setup (Claim Admin)</button>
+      </div>
+
+      <div id="adminSetupForm" class="hidden">
+        <h3>Create Cloud Admin Account</h3>
+        <label>Admin Full Name</label>
+        <input id="setupAdminName" placeholder="e.g., Kasinath" />
+        <label>Admin User ID (for login)</label>
+        <input id="setupAdminId" placeholder="e.g., admin" />
+        <label>Admin Password</label>
+        <input id="setupAdminPass" type="password" placeholder="Choose a strong password" />
+        <button class="success" style="width:100%;margin-bottom:8px;" onclick="createInitialAdmin()">Save Admin to Cloud</button>
+        <button class="secondary" style="width:100%;" onclick="hideAdminSetup()">Cancel</button>
+      </div>
+
+      <div id="loginForm">
+        <label>User ID</label>
+        <input id="loginUserId" placeholder="Enter your User ID" autocomplete="username" />
+        <label>Password</label>
+        <input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" />
+        <button style="width:100%;" onclick="login()">Sign In</button>
+      </div>
+    </div>
+
+    <!-- MAIN HUB VIEW -->
+    <div id="hubView" class="hidden">
+      <!-- Live Announcement Banner -->
+      <div class="banner">
+        <div class="banner-tag">📢 Class Notice &amp; Announcement</div>
+        <div id="bannerDisplay" class="banner-text">Welcome to OT Connect!</div>
+      </div>
+
+      <!-- Daily Trivia / Fact Card -->
+      <div class="card" id="triviaCard" style="border-left:4px solid var(--accent);">
+        <div class="banner-tag" style="color:var(--accent);">💡 OT Quick Fact / Trivia</div>
+        <div id="triviaDisplay" style="margin-top:4px;font-size:0.95rem;">Loading classroom fact...</div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" id="tabFeed" onclick="switchTab('feed')">📰 Class Feed</button>
+        <button class="tab-btn" id="tabChat" onclick="switchTab('chat')">💬 Live Class Chat</button>
+        <button class="tab-btn hidden" id="tabAdmin" onclick="switchTab('admin')">⚙️ Admin Control Panel</button>
+      </div>
+
+      <!-- TAB 1: CLASS FEED -->
+      <div id="sectionFeed">
+        <div class="card">
+          <h3>Post an Update or Question</h3>
+          <textarea id="newPostContent" rows="3" placeholder="Share notes, reminders, or ask a question to the class..."></textarea>
+          <button onclick="publishPost()">Publish to Live Feed</button>
+        </div>
+        <div id="feedList"></div>
+      </div>
+
+      <!-- TAB 2: LIVE REAL-TIME CHAT -->
+      <div id="sectionChat" class="hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="margin:0;">Real-Time Classroom Chat</h3>
+            <select id="chatChannel" style="width:auto;margin:0;padding:6px 10px;" onchange="renderChat()">
+              <option value="general">🌐 All Class (Students &amp; Teachers)</option>
+              <option value="doubts">❓ Study &amp; Exam Doubts</option>
+            </select>
+          </div>
+          <div id="chatMessages" class="chat-box"></div>
+          <div class="chat-input-row">
+            <input id="chatInput" placeholder="Type a live message..." onkeydown="if(event.key==='Enter') sendChat()" />
+            <button onclick="sendChat()">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: ADMIN PANEL (Admin Only) -->
+      <div id="sectionAdmin" class="hidden">
+        <div class="card">
+          <h3>Update Live Announcement &amp; Trivia</h3>
+          <label>Class Announcement Banner</label>
+          <input id="adminBannerInput" placeholder="Enter urgent notice for all phones..." />
+          <label>OT Fact / Daily Trivia</label>
+          <input id="adminTriviaInput" placeholder="Enter a quick OT fact or study prompt..." />
+          <button class="success" onclick="saveClassroomMeta()">Update Live Banner &amp; Trivia</button>
+        </div>
+
+        <div class="card">
+          <h3>Add New Student or Teacher Account</h3>
+          <div class="grid-2">
+            <div>
+              <label>Full Name</label>
+              <input id="newUserName" placeholder="e.g., Rahul Sharma" />
+            </div>
+            <div>
+              <label>Role</label>
+              <select id="newUserRole">
+                <option value="student">Student</option>
+                <option value="teacher">Teacher</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div>
+              <label>User ID (Login Username)</label>
+              <input id="newUserId" placeholder="e.g., rahul01" />
+            </div>
+            <div>
+              <label>Password</label>
+              <input id="newUserPass" placeholder="Set password" />
+            </div>
+          </div>
+          <button onclick="addUserAccount()">Add User to Cloud Database</button>
+        </div>
+
+        <div class="card">
+          <h3>Registered Classroom Accounts (<span id="userCount">0</span>)</h3>
+          <p style="font-size:0.84rem;color:var(--muted);margin-bottom:12px;">All accounts below sync live across every student and teacher phone automatically.</p>
+          <div id="usersList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Your Firebase Configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyCrvAaCLnVIVgwEttwoGcqtN3uxQFWaSS4",
+      authDomain: "ot-connect-17f76.firebaseapp.com",
+      databaseURL: "https://ot-connect-17f76-default-rtdb.firebaseio.com",
+      projectId: "ot-connect-17f76",
+      storageBucket: "ot-connect-17f76.firebasestorage.app",
+      messagingSenderId: "853189773316",
+      appId: "1:853189773316:web:a8d5320265febd85890d51",
+      measurementId: "G-TG4QXFD9PT"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // App State synced with Firebase
+    let state = {
+      users: {},
+      meta: {
+        banner: "Welcome to OT Connect — Live Classroom Hub!",
+        trivia: "Occupational therapy focuses on enabling meaningful daily activities across the lifespan."
+      },
+      posts: {},
+      chats: { general: {}, doubts: {} }
+    };
+
+    let currentUser = null;
+    let initialLoaded = false;
+
+    // Monitor Firebase connection status
+    db.ref(".info/connected").on("value", (snap) => {
+      const badge = document.getElementById("connStatus");
+      const text = document.getElementById("connText");
+      if (snap.val() === true) {
+        badge.classList.remove("offline");
+        text.textContent = "Live Cloud Sync";
+      } else {
+        badge.classList.add("offline");
+        text.textContent = "Offline / Reconnecting";
+      }
+    });
+
+    // Listen to Users in real time
+    db.ref("ot_connect/users").on("value", (snap) => {
+      state.users = snap.val() || {};
+      initialLoaded = true;
+      document.getElementById("authNotice").classList.add("hidden");
+
+      const hasAdmin = Object.values(state.users).some(u => u.role === "admin");
+      const firstTimeBox = document.getElementById("firstTimeAdminBox");
+      if (!hasAdmin) {
+        firstTimeBox.classList.remove("hidden");
+      } else {
+        firstTimeBox.classList.add("hidden");
+        document.getElementById("adminSetupForm").classList.add("hidden");
+        document.getElementById("loginForm").classList.remove("hidden");
+      }
+
+      // Restore session if already signed in on this browser
+      const savedId = sessionStorage.getItem("ot_logged_user");
+      if (savedId && state.users[savedId] && !currentUser) {
+        currentUser = state.users[savedId];
+        enterHub();
+      } else if (currentUser && !state.users[currentUser.id]) {
+        logout();
+      }
+
+      renderUsersList();
+    }, (err) => {
+      document.getElementById("authNotice").classList.add("hidden");
+      showAuthError("Database connection blocked: " + err.message + ". Make sure Realtime Database is in Test Mode.");
+    });
+
+    // Listen to Banner & Trivia in real time
+    db.ref("ot_connect/meta").on("value", (snap) => {
+      if (snap.val()) {
+        state.meta = { ...state.meta, ...snap.val() };
+      }
+      document.getElementById("bannerDisplay").textContent = state.meta.banner;
+      document.getElementById("triviaDisplay").textContent = state.meta.trivia;
+      const bIn = document.getElementById("adminBannerInput");
+      const tIn = document.getElementById("adminTriviaInput");
+      if (bIn && document.activeElement !== bIn) bIn.value = state.meta.banner;
+      if (tIn && document.activeElement !== tIn) tIn.value = state.meta.trivia;
+    });
+
+    // Listen to Feed Posts in real time
+    db.ref("ot_connect/posts").on("value", (snap) => {
+      state.posts = snap.val() || {};
+      renderFeed();
+    });
+
+    // Listen to Live Chat in real time
+    db.ref("ot_connect/chats").on("value", (snap) => {
+      state.chats = snap.val() || { general: {}, doubts: {} };
+      renderChat();
+    });
+
+    function showAuthError(msg) {
+      const el = document.getElementById("authError");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+    function clearAuthError() {
+      document.getElementById("authError").classList.add("hidden");
+    }
+
+    function showAdminSetup() {
+      clearAuthError();
+      document.getElementById("adminSetupForm").classList.remove("hidden");
+      document.getElementById("loginForm").classList.add("hidden");
+    }
+    function hideAdminSetup() {
+      clearAuthError();
+      document.getElementById("adminSetupForm").classList.add("hidden");
+      document.getElementById("loginForm").classList.remove("hidden");
+    }
+
+    function createInitialAdmin() {
+      clearAuthError();
+      const name = document.getElementById("setupAdminName").value.trim();
+      const id = document.getElementById("setupAdminId").value.trim().toLowerCase();
+      const password = document.getElementById("setupAdminPass").value;
+      if (!name || !id || !password) return showAuthError("Please fill in Name, Admin User ID, and Password.");
+      if (!/^[a-z0-9._-]+$/.test(id)) return showAuthError("User ID can only use letters, numbers, dots, underscores, or hyphens.");
+
+      const adminObj = { id, name, password, role: "admin", createdAt: Date.now() };
+      db.ref("ot_connect/users/" + id).set(adminObj).then(() => {
+        currentUser = adminObj;
+        sessionStorage.setItem("ot_logged_user", id);
+        enterHub();
+      }).catch(e => showAuthError(e.message));
+    }
+
+    function login() {
+      clearAuthError();
+      const id = document.getElementById("loginUserId").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+      if (!id || !password) return showAuthError("Enter both User ID and Password.");
+      const user = state.users[id];
+      if (!user || user.password !== password) {
+        return showAuthError("Invalid User ID or Password.");
+      }
+      currentUser = user;
+      sessionStorage.setItem("ot_logged_user", id);
+      enterHub();
+    }
+
+    function logout() {
+      currentUser = null;
+      sessionStorage.removeItem("ot_logged_user");
+      document.getElementById("hubView").classList.add("hidden");
+      document.getElementById("headerUser").classList.add("hidden");
+      document.getElementById("authView").classList.remove("hidden");
+      document.getElementById("loginPassword").value = "";
+    }
+
+    function enterHub() {
+      document.getElementById("authView").classList.add("hidden");
+      document.getElementById("hubView").classList.remove("hidden");
+      document.getElementById("headerUser").classList.remove("hidden");
+      document.getElementById("currentUserLabel").textContent = `${currentUser.name} (${currentUser.role.toUpperCase()})`;
+
+      if (currentUser.role === "admin") {
+        document.getElementById("tabAdmin").classList.remove("hidden");
+      } else {
+        document.getElementById("tabAdmin").classList.add("hidden");
+        switchTab("feed");
+      }
+      renderFeed();
+      renderChat();
+      renderUsersList();
+    }
+
+    function switchTab(tab) {
+      ["feed", "chat", "admin"].forEach(t => {
+        document.getElementById("section" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== tab);
+        document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
+      });
+      if (tab === "chat") renderChat();
+    }
+
+    // Feed Functions
+    function publishPost() {
+      const content = document.getElementById("newPostContent").value.trim();
+      if (!content || !currentUser) return;
+      const postRef = db.ref("ot_connect/posts").push();
+      postRef.set({
+        id: postRef.key,
+        authorId: currentUser.id,
+        authorName: currentUser.name,
+        authorRole: currentUser.role,
+        content,
+        timestamp: Date.now(),
+        likes: {},
+        replies: {}
+      });
+      document.getElementById("newPostContent").value = "";
+    }
+
+    function toggleLike(postId) {
+      if (!currentUser) return;
+      const likeRef = db.ref(`ot_connect/posts/${postId}/likes/${currentUser.id}`);
+      const post = state.posts[postId];
+      if (post && post.likes && post.likes[currentUser.id]) {
+        likeRef.remove();
+      } else {
+        likeRef.set(true);
+      }
+    }
+
+    function addReply(postId) {
+      const input = document.getElementById("replyInput_" + postId);
+      const text = input.value.trim();
+      if (!text || !currentUser) return;
+      db.ref(`ot_connect/posts/${postId}/replies`).push({
+        authorName: currentUser.name,
+        authorRole: currentUser.role,
+        text,
+        timestamp: Date.now()
+      });
+      input.value = "";
+    }
+
+    function deletePost(postId) {
+      if (confirm("Delete this post for everyone?")) {
+        db.ref("ot_connect/posts/" + postId).remove();
+      }
+    }
+
+    function renderFeed() {
+      const list = document.getElementById("feedList");
+      const items = Object.values(state.posts).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      if (!items.length) {
+        list.innerHTML = `<div class="card" style="color:var(--muted);text-align:center;">No posts yet. Be the first to share an update!</div>`;
+        return;
+      }
+      list.innerHTML = items.map(p => {
+        const likeCount = p.likes ? Object.keys(p.likes).length : 0;
+        const likedByMe = currentUser && p.likes && p.likes[currentUser.id];
+        const replies = p.replies ? Object.values(p.replies).sort((a,b) => a.timestamp - b.timestamp) : [];
+        const canDelete = currentUser && (currentUser.role === "admin" || currentUser.id === p.authorId);
+
+        return `
+          <div class="post-item">
+            <div class="meta">
+              <span><strong>${escapeHtml(p.authorName)}</strong> <span class="role-badge ${p.authorRole}">${escapeHtml(p.authorRole)}</span></span>
+              <span>${formatTime(p.timestamp)}</span>
+            </div>
+            <div class="post-body">${escapeHtml(p.content)}</div>
+            <div class="actions">
+              <button class="secondary sm" onclick="toggleLike('${p.id}')">${likedByMe ? "❤️" : "🤍"} ${likeCount}</button>
+              ${canDelete ? `<button class="danger sm" onclick="deletePost('${p.id}')">Delete</button>` : ""}
+            </div>
+            <div class="replies">
+              ${replies.map(r => `
+                <div class="reply-item">
+                  <strong>${escapeHtml(r.authorName)}</strong> <span class="role-badge ${r.authorRole}">${escapeHtml(r.authorRole)}</span>: ${escapeHtml(r.text)}
+                </div>
+              `).join("")}
+              <div style="display:flex;gap:6px;margin-top:8px;">
+                <input id="replyInput_${p.id}" style="margin:0;padding:7px 10px;font-size:0.85rem;" placeholder="Write a reply..." onkeydown="if(event.key==='Enter') addReply('${p.id}')" />
+                <button class="secondary sm" onclick="addReply('${p.id}')">Reply</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Live Chat Functions
+    function sendChat() {
+      const input = document.getElementById("chatInput");
+      const channel = document.getElementById("chatChannel").value;
+      const text = input.value.trim();
+      if (!text || !currentUser) return;
+      db.ref(`ot_connect/chats/${channel}`).push({
+        senderId: currentUser.id,
+        senderName: currentUser.name,
+        senderRole: currentUser.role,
+        text,
+        timestamp: Date.now()
+      });
+      input.value = "";
+    }
+
+    function renderChat() {
+      const box = document.getElementById("chatMessages");
+      const channel = document.getElementById("chatChannel").value;
+      const msgs = state.chats && state.chats[channel]
+        ? Object.values(state.chats[channel]).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0))
+        : [];
+
+      if (!msgs.length) {
+        box.innerHTML = `<div style="color:var(--muted);text-align:center;margin:auto;">No messages in this channel yet. Say hello!</div>`;
+        return;
+      }
+
+      box.innerHTML = msgs.map(m => {
+        const mine = currentUser && m.senderId === currentUser.id;
+        return `
+          <div class="chat-msg ${mine ? "mine" : ""}">
+            <div class="chat-sender">${escapeHtml(m.senderName)} (${escapeHtml(m.senderRole)}) • ${formatTime(m.timestamp)}</div>
+            <div>${escapeHtml(m.text)}</div>
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // Admin Functions
+    function saveClassroomMeta() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const banner = document.getElementById("adminBannerInput").value.trim();
+      const trivia = document.getElementById("adminTriviaInput").value.trim();
+      db.ref("ot_connect/meta").set({ banner, trivia }).then(() => {
+        alert("Live banner & trivia updated across all devices!");
+      });
+    }
+
+    function addUserAccount() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const name = document.getElementById("newUserName").value.trim();
+      const role = document.getElementById("newUserRole").value;
+      const id = document.getElementById("newUserId").value.trim().toLowerCase();
+      const password = document.getElementById("newUserPass").value;
+
+      if (!name || !id || !password) return alert("Please fill in Name, User ID, and Password.");
+      if (!/^[a-z0-9._-]+$/.test(id)) return alert("User ID can only contain letters, numbers, dots, underscores, or hyphens.");
+
+      db.ref("ot_connect/users/" + id).set({
+        id, name, role, password, createdAt: Date.now()
+      }).then(() => {
+        document.getElementById("newUserName").value = "";
+        document.getElementById("newUserId").value = "";
+        document.getElementById("newUserPass").value = "";
+        alert(`Account "${id}" added! They can log in immediately on their phone.`);
+      });
+    }
+
+    function removeUser(id) {
+      if (currentUser && id === currentUser.id) return alert("You cannot delete your own active Admin account.");
+      if (confirm(`Remove user "${id}"?`)) {
+        db.ref("ot_connect/users/" + id).remove();
+      }
+    }
+
+    function renderUsersList() {
+      const container = document.getElementById("usersList");
+      const users = Object.values(state.users);
+      document.getElementById("userCount").textContent = users.length;
+      container.innerHTML = users.map(u => `
+        <div class="user-row" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <strong>${escapeHtml(u.name)}</strong> <span class="role-badge ${u.role}">${escapeHtml(u.role)}</span>
+            <div style="font-size:0.82rem;color:var(--muted);margin-top:3px;">User ID: <code>${escapeHtml(u.id)}</code> • Password: <code>${escapeHtml(u.password)}</code></div>
+          </div>
+          ${currentUser && u.id !== currentUser.id ? `<button class="danger sm" onclick="removeUser('${u.id}')">Remove</button>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function formatTime(ts) {
+      if (!ts) return "";
+      return new Date(ts).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+  </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OT Connect — Live Classroom Hub</title>
+  <!-- Firebase Compat SDKs for single-file real-time sync -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    .hidden { display: none !important; }
+    .container { max-width: 960px; margin: 0 auto; padding: 16px; width: 100%; }
+
+    /* Header & Status */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; }
+    .live-badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .live-badge.offline {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    h2, h3 { margin-bottom: 12px; font-weight: 600; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: var(--surface-2); border: 1px solid var(--border); }
+    button.secondary:hover { background: #334155; }
+    button.success { background: var(--accent); color: #052e16; }
+    button.danger { background: var(--danger); }
+    button.sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    /* Auth Screen */
+    .auth-box { max-width: 420px; margin: 40px auto; }
+    .error-msg { color: #fca5a5; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 0.88rem; }
+    .info-msg { color: #93c5fd; background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3); padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 0.88rem; }
+
+    /* Banner & Trivia */
+    .banner {
+      background: linear-gradient(135deg, #1d4ed8, #0f766e);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .banner-tag { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.85; font-weight: 700; }
+    .banner-text { font-size: 1.05rem; font-weight: 600; margin-top: 4px; }
+
+    /* Navigation Tabs */
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
+    .tab-btn { background: var(--surface); border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Feed & Chat */
+    .post-item, .user-row {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .meta { font-size: 0.8rem; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 6px; flex-wrap: wrap; gap: 6px; }
+    .role-badge {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      font-weight: 700;
+      background: rgba(59,130,246,0.2);
+      color: #93c5fd;
+    }
+    .role-badge.admin { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .role-badge.teacher { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .post-body { line-height: 1.5; margin-bottom: 10px; white-space: pre-wrap; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .replies { margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--border); }
+    .reply-item { font-size: 0.88rem; margin-top: 8px; background: rgba(15,23,42,0.5); padding: 8px 10px; border-radius: 8px; }
+
+    /* Live Chat Box */
+    .chat-box {
+      height: 360px;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .chat-msg {
+      max-width: 82%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      align-self: flex-start;
+    }
+    .chat-msg.mine {
+      background: #1e3a8a;
+      border-color: #3b82f6;
+      align-self: flex-end;
+    }
+    .chat-sender { font-size: 0.74rem; color: var(--muted); margin-bottom: 3px; }
+    .chat-input-row { display: flex; gap: 8px; }
+    .chat-input-row input { margin-bottom: 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span>🎓 OT Connect</span>
+      <span id="connStatus" class="live-badge"><span class="dot"></span><span id="connText">Connecting...</span></span>
+    </div>
+    <div id="headerUser" class="hidden" style="display:flex;align-items:center;gap:10px;">
+      <span id="currentUserLabel" style="font-size:0.88rem;color:var(--muted);"></span>
+      <button class="secondary sm" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- AUTH VIEW -->
+    <div id="authView" class="auth-box card">
+      <h2>Sign In to OT Connect</h2>
+      <div id="authNotice" class="info-msg">Syncing with classroom cloud database...</div>
+      <div id="authError" class="error-msg hidden"></div>
+
+      <!-- First-time Admin setup (shown ONLY until an Admin account is created in Firebase) -->
+      <div id="firstTimeAdminBox" class="hidden" style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border);">
+        <p style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;">No Admin account exists in the cloud yet. Claim your permanent Admin login:</p>
+        <button class="success" style="width:100%;" onclick="showAdminSetup()">First-Time Admin Setup (Claim Admin)</button>
+      </div>
+
+      <div id="adminSetupForm" class="hidden">
+        <h3>Create Cloud Admin Account</h3>
+        <label>Admin Full Name</label>
+        <input id="setupAdminName" placeholder="e.g., Kasinath" />
+        <label>Admin User ID (for login)</label>
+        <input id="setupAdminId" placeholder="e.g., admin" />
+        <label>Admin Password</label>
+        <input id="setupAdminPass" type="password" placeholder="Choose a strong password" />
+        <button class="success" style="width:100%;margin-bottom:8px;" onclick="createInitialAdmin()">Save Admin to Cloud</button>
+        <button class="secondary" style="width:100%;" onclick="hideAdminSetup()">Cancel</button>
+      </div>
+
+      <div id="loginForm">
+        <label>User ID</label>
+        <input id="loginUserId" placeholder="Enter your User ID" autocomplete="username" />
+        <label>Password</label>
+        <input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" />
+        <button style="width:100%;" onclick="login()">Sign In</button>
+      </div>
+    </div>
+
+    <!-- MAIN HUB VIEW -->
+    <div id="hubView" class="hidden">
+      <!-- Live Announcement Banner -->
+      <div class="banner">
+        <div class="banner-tag">📢 Class Notice &amp; Announcement</div>
+        <div id="bannerDisplay" class="banner-text">Welcome to OT Connect!</div>
+      </div>
+
+      <!-- Daily Trivia / Fact Card -->
+      <div class="card" id="triviaCard" style="border-left:4px solid var(--accent);">
+        <div class="banner-tag" style="color:var(--accent);">💡 OT Quick Fact / Trivia</div>
+        <div id="triviaDisplay" style="margin-top:4px;font-size:0.95rem;">Loading classroom fact...</div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" id="tabFeed" onclick="switchTab('feed')">📰 Class Feed</button>
+        <button class="tab-btn" id="tabChat" onclick="switchTab('chat')">💬 Live Class Chat</button>
+        <button class="tab-btn hidden" id="tabAdmin" onclick="switchTab('admin')">⚙️ Admin Control Panel</button>
+      </div>
+
+      <!-- TAB 1: CLASS FEED -->
+      <div id="sectionFeed">
+        <div class="card">
+          <h3>Post an Update or Question</h3>
+          <textarea id="newPostContent" rows="3" placeholder="Share notes, reminders, or ask a question to the class..."></textarea>
+          <button onclick="publishPost()">Publish to Live Feed</button>
+        </div>
+        <div id="feedList"></div>
+      </div>
+
+      <!-- TAB 2: LIVE REAL-TIME CHAT -->
+      <div id="sectionChat" class="hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="margin:0;">Real-Time Classroom Chat</h3>
+            <select id="chatChannel" style="width:auto;margin:0;padding:6px 10px;" onchange="renderChat()">
+              <option value="general">🌐 All Class (Students &amp; Teachers)</option>
+              <option value="doubts">❓ Study &amp; Exam Doubts</option>
+            </select>
+          </div>
+          <div id="chatMessages" class="chat-box"></div>
+          <div class="chat-input-row">
+            <input id="chatInput" placeholder="Type a live message..." onkeydown="if(event.key==='Enter') sendChat()" />
+            <button onclick="sendChat()">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: ADMIN PANEL (Admin Only) -->
+      <div id="sectionAdmin" class="hidden">
+        <div class="card">
+          <h3>Update Live Announcement &amp; Trivia</h3>
+          <label>Class Announcement Banner</label>
+          <input id="adminBannerInput" placeholder="Enter urgent notice for all phones..." />
+          <label>OT Fact / Daily Trivia</label>
+          <input id="adminTriviaInput" placeholder="Enter a quick OT fact or study prompt..." />
+          <button class="success" onclick="saveClassroomMeta()">Update Live Banner &amp; Trivia</button>
+        </div>
+
+        <div class="card">
+          <h3>Add New Student or Teacher Account</h3>
+          <div class="grid-2">
+            <div>
+              <label>Full Name</label>
+              <input id="newUserName" placeholder="e.g., Rahul Sharma" />
+            </div>
+            <div>
+              <label>Role</label>
+              <select id="newUserRole">
+                <option value="student">Student</option>
+                <option value="teacher">Teacher</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div>
+              <label>User ID (Login Username)</label>
+              <input id="newUserId" placeholder="e.g., rahul01" />
+            </div>
+            <div>
+              <label>Password</label>
+              <input id="newUserPass" placeholder="Set password" />
+            </div>
+          </div>
+          <button onclick="addUserAccount()">Add User to Cloud Database</button>
+        </div>
+
+        <div class="card">
+          <h3>Registered Classroom Accounts (<span id="userCount">0</span>)</h3>
+          <p style="font-size:0.84rem;color:var(--muted);margin-bottom:12px;">All accounts below sync live across every student and teacher phone automatically.</p>
+          <div id="usersList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Your Firebase Configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyCrvAaCLnVIVgwEttwoGcqtN3uxQFWaSS4",
+      authDomain: "ot-connect-17f76.firebaseapp.com",
+      databaseURL: "https://ot-connect-17f76-default-rtdb.firebaseio.com",
+      projectId: "ot-connect-17f76",
+      storageBucket: "ot-connect-17f76.firebasestorage.app",
+      messagingSenderId: "853189773316",
+      appId: "1:853189773316:web:a8d5320265febd85890d51",
+      measurementId: "G-TG4QXFD9PT"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // App State synced with Firebase
+    let state = {
+      users: {},
+      meta: {
+        banner: "Welcome to OT Connect — Live Classroom Hub!",
+        trivia: "Occupational therapy focuses on enabling meaningful daily activities across the lifespan."
+      },
+      posts: {},
+      chats: { general: {}, doubts: {} }
+    };
+
+    let currentUser = null;
+    let initialLoaded = false;
+
+    // Monitor Firebase connection status
+    db.ref(".info/connected").on("value", (snap) => {
+      const badge = document.getElementById("connStatus");
+      const text = document.getElementById("connText");
+      if (snap.val() === true) {
+        badge.classList.remove("offline");
+        text.textContent = "Live Cloud Sync";
+      } else {
+        badge.classList.add("offline");
+        text.textContent = "Offline / Reconnecting";
+      }
+    });
+
+    // Listen to Users in real time
+    db.ref("ot_connect/users").on("value", (snap) => {
+      state.users = snap.val() || {};
+      initialLoaded = true;
+      document.getElementById("authNotice").classList.add("hidden");
+
+      const hasAdmin = Object.values(state.users).some(u => u.role === "admin");
+      const firstTimeBox = document.getElementById("firstTimeAdminBox");
+      if (!hasAdmin) {
+        firstTimeBox.classList.remove("hidden");
+      } else {
+        firstTimeBox.classList.add("hidden");
+        document.getElementById("adminSetupForm").classList.add("hidden");
+        document.getElementById("loginForm").classList.remove("hidden");
+      }
+
+      // Restore session if already signed in on this browser
+      const savedId = sessionStorage.getItem("ot_logged_user");
+      if (savedId && state.users[savedId] && !currentUser) {
+        currentUser = state.users[savedId];
+        enterHub();
+      } else if (currentUser && !state.users[currentUser.id]) {
+        logout();
+      }
+
+      renderUsersList();
+    }, (err) => {
+      document.getElementById("authNotice").classList.add("hidden");
+      showAuthError("Database connection blocked: " + err.message + ". Make sure Realtime Database is in Test Mode.");
+    });
+
+    // Listen to Banner & Trivia in real time
+    db.ref("ot_connect/meta").on("value", (snap) => {
+      if (snap.val()) {
+        state.meta = { ...state.meta, ...snap.val() };
+      }
+      document.getElementById("bannerDisplay").textContent = state.meta.banner;
+      document.getElementById("triviaDisplay").textContent = state.meta.trivia;
+      const bIn = document.getElementById("adminBannerInput");
+      const tIn = document.getElementById("adminTriviaInput");
+      if (bIn && document.activeElement !== bIn) bIn.value = state.meta.banner;
+      if (tIn && document.activeElement !== tIn) tIn.value = state.meta.trivia;
+    });
+
+    // Listen to Feed Posts in real time
+    db.ref("ot_connect/posts").on("value", (snap) => {
+      state.posts = snap.val() || {};
+      renderFeed();
+    });
+
+    // Listen to Live Chat in real time
+    db.ref("ot_connect/chats").on("value", (snap) => {
+      state.chats = snap.val() || { general: {}, doubts: {} };
+      renderChat();
+    });
+
+    function showAuthError(msg) {
+      const el = document.getElementById("authError");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+    function clearAuthError() {
+      document.getElementById("authError").classList.add("hidden");
+    }
+
+    function showAdminSetup() {
+      clearAuthError();
+      document.getElementById("adminSetupForm").classList.remove("hidden");
+      document.getElementById("loginForm").classList.add("hidden");
+    }
+    function hideAdminSetup() {
+      clearAuthError();
+      document.getElementById("adminSetupForm").classList.add("hidden");
+      document.getElementById("loginForm").classList.remove("hidden");
+    }
+
+    function createInitialAdmin() {
+      clearAuthError();
+      const name = document.getElementById("setupAdminName").value.trim();
+      const id = document.getElementById("setupAdminId").value.trim().toLowerCase();
+      const password = document.getElementById("setupAdminPass").value;
+      if (!name || !id || !password) return showAuthError("Please fill in Name, Admin User ID, and Password.");
+      if (!/^[a-z0-9._-]+$/.test(id)) return showAuthError("User ID can only use letters, numbers, dots, underscores, or hyphens.");
+
+      const adminObj = { id, name, password, role: "admin", createdAt: Date.now() };
+      db.ref("ot_connect/users/" + id).set(adminObj).then(() => {
+        currentUser = adminObj;
+        sessionStorage.setItem("ot_logged_user", id);
+        enterHub();
+      }).catch(e => showAuthError(e.message));
+    }
+
+    function login() {
+      clearAuthError();
+      const id = document.getElementById("loginUserId").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+      if (!id || !password) return showAuthError("Enter both User ID and Password.");
+      const user = state.users[id];
+      if (!user || user.password !== password) {
+        return showAuthError("Invalid User ID or Password.");
+      }
+      currentUser = user;
+      sessionStorage.setItem("ot_logged_user", id);
+      enterHub();
+    }
+
+    function logout() {
+      currentUser = null;
+      sessionStorage.removeItem("ot_logged_user");
+      document.getElementById("hubView").classList.add("hidden");
+      document.getElementById("headerUser").classList.add("hidden");
+      document.getElementById("authView").classList.remove("hidden");
+      document.getElementById("loginPassword").value = "";
+    }
+
+    function enterHub() {
+      document.getElementById("authView").classList.add("hidden");
+      document.getElementById("hubView").classList.remove("hidden");
+      document.getElementById("headerUser").classList.remove("hidden");
+      document.getElementById("currentUserLabel").textContent = `${currentUser.name} (${currentUser.role.toUpperCase()})`;
+
+      if (currentUser.role === "admin") {
+        document.getElementById("tabAdmin").classList.remove("hidden");
+      } else {
+        document.getElementById("tabAdmin").classList.add("hidden");
+        switchTab("feed");
+      }
+      renderFeed();
+      renderChat();
+      renderUsersList();
+    }
+
+    function switchTab(tab) {
+      ["feed", "chat", "admin"].forEach(t => {
+        document.getElementById("section" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== tab);
+        document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
+      });
+      if (tab === "chat") renderChat();
+    }
+
+    // Feed Functions
+    function publishPost() {
+      const content = document.getElementById("newPostContent").value.trim();
+      if (!content || !currentUser) return;
+      const postRef = db.ref("ot_connect/posts").push();
+      postRef.set({
+        id: postRef.key,
+        authorId: currentUser.id,
+        authorName: currentUser.name,
+        authorRole: currentUser.role,
+        content,
+        timestamp: Date.now(),
+        likes: {},
+        replies: {}
+      });
+      document.getElementById("newPostContent").value = "";
+    }
+
+    function toggleLike(postId) {
+      if (!currentUser) return;
+      const likeRef = db.ref(`ot_connect/posts/${postId}/likes/${currentUser.id}`);
+      const post = state.posts[postId];
+      if (post && post.likes && post.likes[currentUser.id]) {
+        likeRef.remove();
+      } else {
+        likeRef.set(true);
+      }
+    }
+
+    function addReply(postId) {
+      const input = document.getElementById("replyInput_" + postId);
+      const text = input.value.trim();
+      if (!text || !currentUser) return;
+      db.ref(`ot_connect/posts/${postId}/replies`).push({
+        authorName: currentUser.name,
+        authorRole: currentUser.role,
+        text,
+        timestamp: Date.now()
+      });
+      input.value = "";
+    }
+
+    function deletePost(postId) {
+      if (confirm("Delete this post for everyone?")) {
+        db.ref("ot_connect/posts/" + postId).remove();
+      }
+    }
+
+    function renderFeed() {
+      const list = document.getElementById("feedList");
+      const items = Object.values(state.posts).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      if (!items.length) {
+        list.innerHTML = `<div class="card" style="color:var(--muted);text-align:center;">No posts yet. Be the first to share an update!</div>`;
+        return;
+      }
+      list.innerHTML = items.map(p => {
+        const likeCount = p.likes ? Object.keys(p.likes).length : 0;
+        const likedByMe = currentUser && p.likes && p.likes[currentUser.id];
+        const replies = p.replies ? Object.values(p.replies).sort((a,b) => a.timestamp - b.timestamp) : [];
+        const canDelete = currentUser && (currentUser.role === "admin" || currentUser.id === p.authorId);
+
+        return `
+          <div class="post-item">
+            <div class="meta">
+              <span><strong>${escapeHtml(p.authorName)}</strong> <span class="role-badge ${p.authorRole}">${escapeHtml(p.authorRole)}</span></span>
+              <span>${formatTime(p.timestamp)}</span>
+            </div>
+            <div class="post-body">${escapeHtml(p.content)}</div>
+            <div class="actions">
+              <button class="secondary sm" onclick="toggleLike('${p.id}')">${likedByMe ? "❤️" : "🤍"} ${likeCount}</button>
+              ${canDelete ? `<button class="danger sm" onclick="deletePost('${p.id}')">Delete</button>` : ""}
+            </div>
+            <div class="replies">
+              ${replies.map(r => `
+                <div class="reply-item">
+                  <strong>${escapeHtml(r.authorName)}</strong> <span class="role-badge ${r.authorRole}">${escapeHtml(r.authorRole)}</span>: ${escapeHtml(r.text)}
+                </div>
+              `).join("")}
+              <div style="display:flex;gap:6px;margin-top:8px;">
+                <input id="replyInput_${p.id}" style="margin:0;padding:7px 10px;font-size:0.85rem;" placeholder="Write a reply..." onkeydown="if(event.key==='Enter') addReply('${p.id}')" />
+                <button class="secondary sm" onclick="addReply('${p.id}')">Reply</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Live Chat Functions
+    function sendChat() {
+      const input = document.getElementById("chatInput");
+      const channel = document.getElementById("chatChannel").value;
+      const text = input.value.trim();
+      if (!text || !currentUser) return;
+      db.ref(`ot_connect/chats/${channel}`).push({
+        senderId: currentUser.id,
+        senderName: currentUser.name,
+        senderRole: currentUser.role,
+        text,
+        timestamp: Date.now()
+      });
+      input.value = "";
+    }
+
+    function renderChat() {
+      const box = document.getElementById("chatMessages");
+      const channel = document.getElementById("chatChannel").value;
+      const msgs = state.chats && state.chats[channel]
+        ? Object.values(state.chats[channel]).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0))
+        : [];
+
+      if (!msgs.length) {
+        box.innerHTML = `<div style="color:var(--muted);text-align:center;margin:auto;">No messages in this channel yet. Say hello!</div>`;
+        return;
+      }
+
+      box.innerHTML = msgs.map(m => {
+        const mine = currentUser && m.senderId === currentUser.id;
+        return `
+          <div class="chat-msg ${mine ? "mine" : ""}">
+            <div class="chat-sender">${escapeHtml(m.senderName)} (${escapeHtml(m.senderRole)}) • ${formatTime(m.timestamp)}</div>
+            <div>${escapeHtml(m.text)}</div>
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // Admin Functions
+    function saveClassroomMeta() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const banner = document.getElementById("adminBannerInput").value.trim();
+      const trivia = document.getElementById("adminTriviaInput").value.trim();
+      db.ref("ot_connect/meta").set({ banner, trivia }).then(() => {
+        alert("Live banner & trivia updated across all devices!");
+      });
+    }
+
+    function addUserAccount() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const name = document.getElementById("newUserName").value.trim();
+      const role = document.getElementById("newUserRole").value;
+      const id = document.getElementById("newUserId").value.trim().toLowerCase();
+      const password = document.getElementById("newUserPass").value;
+
+      if (!name || !id || !password) return alert("Please fill in Name, User ID, and Password.");
+      if (!/^[a-z0-9._-]+$/.test(id)) return alert("User ID can only contain letters, numbers, dots, underscores, or hyphens.");
+
+      db.ref("ot_connect/users/" + id).set({
+        id, name, role, password, createdAt: Date.now()
+      }).then(() => {
+        document.getElementById("newUserName").value = "";
+        document.getElementById("newUserId").value = "";
+        document.getElementById("newUserPass").value = "";
+        alert(`Account "${id}" added! They can log in immediately on their phone.`);
+      });
+    }
+
+    function removeUser(id) {
+      if (currentUser && id === currentUser.id) return alert("You cannot delete your own active Admin account.");
+      if (confirm(`Remove user "${id}"?`)) {
+        db.ref("ot_connect/users/" + id).remove();
+      }
+    }
+
+    function renderUsersList() {
+      const container = document.getElementById("usersList");
+      const users = Object.values(state.users);
+      document.getElementById("userCount").textContent = users.length;
+      container.innerHTML = users.map(u => `
+        <div class="user-row" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <strong>${escapeHtml(u.name)}</strong> <span class="role-badge ${u.role}">${escapeHtml(u.role)}</span>
+            <div style="font-size:0.82rem;color:var(--muted);margin-top:3px;">User ID: <code>${escapeHtml(u.id)}</code> • Password: <code>${escapeHtml(u.password)}</code></div>
+          </div>
+          ${currentUser && u.id !== currentUser.id ? `<button class="danger sm" onclick="removeUser('${u.id}')">Remove</button>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function formatTime(ts) {
+      if (!ts) return "";
+      return new Date(ts).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+  </script>
+</body>
+</html>
