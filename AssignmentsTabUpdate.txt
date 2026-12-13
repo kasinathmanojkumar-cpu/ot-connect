@@ -1,0 +1,4742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OT Connect — Live Classroom Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #050914;
+      --bg-elevated: rgba(13, 21, 38, 0.86);
+      --surface: rgba(17, 27, 48, 0.72);
+      --surface-solid: #111b30;
+      --surface-raised: rgba(26, 41, 71, 0.76);
+      --surface-input: rgba(8, 13, 26, 0.85);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --border-glow: rgba(56, 189, 248, 0.38);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-primary: #3b82f6;
+      --accent-cyan: #06b6d4;
+      --accent-indigo: #6366f1;
+      --accent-emerald: #10b981;
+      --accent-emerald-soft: rgba(16, 185, 129, 0.14);
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.15);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.15);
+      --grad-flow: linear-gradient(135deg, #3b82f6 0%, #06b6d4 52%, #10b981 100%);
+      --grad-btn: linear-gradient(135deg, #2563eb 0%, #0891b2 100%);
+      --radius-2xl: 24px;
+      --radius-xl: 20px;
+      --radius-lg: 15px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --shadow-sm: 0 4px 16px rgba(2, 6, 23, 0.35);
+      --shadow-md: 0 14px 36px rgba(2, 6, 23, 0.48);
+      --shadow-lg: 0 26px 64px rgba(2, 6, 23, 0.72);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.55;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      position: relative;
+    }
+
+    /* Ambient Futuristic Flow Background */
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(95px);
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.48;
+      animation: ambientFloat 16s ease-in-out infinite alternate;
+    }
+
+    body::before {
+      width: 480px;
+      height: 480px;
+      top: -140px;
+      left: -100px;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.35), transparent 70%);
+    }
+
+    body::after {
+      width: 440px;
+      height: 440px;
+      bottom: -120px;
+      right: -90px;
+      background: radial-gradient(circle, rgba(6, 182, 212, 0.28), transparent 70%);
+      animation-delay: -7s;
+    }
+
+    @keyframes ambientFloat {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(28px, 24px) scale(1.08); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Layout Container */
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 22px 16px 96px;
+      width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        padding: 32px 28px 64px;
+      }
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.65); }
+      50% { transform: scale(1.12); box-shadow: 0 0 0 6px rgba(244, 63, 94, 0); }
+    }
+
+    .section-enter {
+      animation: fadeSlideUp 0.28s var(--ease) both;
+    }
+
+    /* Sticky Top Glass Header */
+    header {
+      background: rgba(8, 13, 26, 0.78);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    @media (min-width: 768px) {
+      header {
+        padding: 14px 32px;
+      }
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-weight: 800;
+      font-size: 1.12rem;
+      letter-spacing: -0.025em;
+      white-space: nowrap;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: var(--grad-flow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.32);
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      display: none;
+      font-family: "Inter", sans-serif;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      letter-spacing: 0;
+    }
+
+    @media (min-width: 900px) {
+      .brand-sub {
+        display: inline;
+      }
+    }
+
+    .live-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-emerald-soft);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .live-badge.offline {
+      background: var(--danger-soft);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+
+    @media (max-width: 440px) {
+      .live-badge span:last-child {
+        display: none;
+      }
+      .live-badge {
+        padding: 6px;
+      }
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .active-section-pill {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid var(--border);
+      padding: 6px 13px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 680px) {
+      .active-section-pill {
+        display: none;
+      }
+    }
+
+    /* Quick Header Messenger Pill */
+    .header-chat-btn {
+      position: relative;
+      background: rgba(30, 41, 59, 0.75);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 7px 13px;
+      min-height: 38px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      box-shadow: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-chat-btn:hover {
+      background: rgba(51, 65, 85, 0.85);
+      border-color: var(--border-glow);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.18);
+    }
+
+    .header-chat-btn.active {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.26), rgba(6, 182, 212, 0.2));
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    .header-chat-btn.has-unread {
+      border-color: rgba(244, 63, 94, 0.55);
+      background: rgba(244, 63, 94, 0.12);
+    }
+
+    .menu-toggle-btn {
+      position: relative;
+      background: var(--surface-raised);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 38px;
+      cursor: pointer;
+      box-shadow: none;
+    }
+
+    .menu-toggle-btn:hover {
+      background: rgba(37, 56, 94, 0.9);
+      border-color: var(--border-glow);
+      box-shadow: none;
+    }
+
+    /* Desktop Quick Nav Strip */
+    .desktop-nav-strip {
+      display: none;
+    }
+
+    @media (min-width: 768px) {
+      .desktop-nav-strip {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(13, 21, 38, 0.72);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 4px;
+        position: relative;
+      }
+
+      .desktop-nav-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        box-shadow: none;
+        color: var(--text-secondary);
+        border-radius: 999px;
+        padding: 6px 13px;
+        min-height: 32px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        position: relative;
+      }
+
+      .desktop-nav-btn:hover {
+        color: var(--text-primary);
+        background: rgba(255, 255, 255, 0.05);
+        filter: none;
+        box-shadow: none;
+      }
+
+      .desktop-nav-btn.active {
+        background: var(--grad-btn);
+        color: #ffffff;
+        box-shadow: 0 3px 12px rgba(6, 182, 212, 0.28);
+      }
+    }
+
+    /* Course Submenu Dropdown (Desktop & Mobile) */
+    .course-sub-dropdown {
+      position: fixed;
+      width: 230px;
+      background: rgba(11, 18, 34, 0.97);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      padding: 6px;
+      z-index: 85;
+      animation: popIn 0.18s var(--ease) both;
+    }
+
+    .course-sub-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      box-shadow: none;
+      color: var(--text-primary);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      min-height: 40px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .course-sub-item:hover {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.3);
+      filter: none;
+      box-shadow: none;
+    }
+
+    .course-sub-item.active {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.25), rgba(6, 182, 212, 0.18));
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    /* Red Notification Dots & Badges */
+    .notif-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger);
+      display: inline-block;
+      animation: pulseDot 1.8s infinite;
+      flex-shrink: 0;
+    }
+
+    .notif-count-badge {
+      background: var(--danger);
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+      line-height: 1.4;
+      box-shadow: 0 2px 8px rgba(244, 63, 94, 0.45);
+    }
+
+    /* Navigation Dropdown (Profile & Sign Out ONLY) */
+    .nav-dropdown {
+      position: fixed;
+      top: 68px;
+      right: 16px;
+      width: min(300px, calc(100vw - 32px));
+      background: rgba(11, 18, 34, 0.96);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      padding: 14px;
+      z-index: 80;
+      animation: popIn 0.2s var(--ease) both;
+    }
+
+    @media (min-width: 768px) {
+      .nav-dropdown {
+        right: 32px;
+      }
+    }
+
+    .nav-user-card {
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.14), rgba(6, 182, 212, 0.08));
+      border: 1px solid var(--border);
+    }
+
+    .nav-user-name {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: var(--text-primary);
+    }
+
+    .nav-user-role {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #67e8f9;
+      margin-top: 2px;
+      letter-spacing: 0.05em;
+    }
+
+    .nav-item-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: #cbd5e1;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      padding: 10px 13px;
+      font-size: 0.89rem;
+      font-weight: 600;
+      min-height: 44px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      cursor: pointer;
+      box-shadow: none;
+    }
+
+    .nav-item-btn:hover {
+      background: rgba(56, 189, 248, 0.1);
+      color: var(--text-primary);
+      transform: translateX(2px);
+      box-shadow: none;
+    }
+
+    .nav-item-btn.active {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.24), rgba(6, 182, 212, 0.16));
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #ffffff;
+    }
+
+    .nav-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 10px 0;
+    }
+
+    /* Mobile Bottom Navigation Bar */
+    .mobile-bottom-nav {
+      display: none;
+    }
+
+    @media (max-width: 767px) {
+      .mobile-bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 65;
+        background: rgba(8, 13, 26, 0.88);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+      }
+
+      .mobile-nav-tab {
+        flex: 1;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        color: var(--text-secondary);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        padding: 6px 4px;
+        min-height: 48px;
+        border-radius: var(--radius-md);
+        font-size: 0.68rem;
+        font-weight: 600;
+        position: relative;
+      }
+
+      .mobile-nav-tab:hover {
+        background: rgba(255, 255, 255, 0.04);
+        box-shadow: none;
+      }
+
+      .mobile-nav-tab.active {
+        color: #38bdf8;
+        background: rgba(56, 189, 248, 0.1);
+      }
+
+      .mobile-nav-icon {
+        font-size: 1.15rem;
+        line-height: 1;
+        position: relative;
+      }
+
+      .mobile-nav-dot {
+        position: absolute;
+        top: -2px;
+        right: -5px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--danger);
+        animation: pulseDot 1.8s infinite;
+      }
+    }
+
+    /* Cards & Typography */
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-2xl);
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-md);
+      transition: border-color 0.25s var(--ease), transform 0.25s var(--ease);
+    }
+
+    @media (min-width: 768px) {
+      .card {
+        padding: 26px;
+        margin-bottom: 24px;
+      }
+    }
+
+    .card:hover {
+      border-color: var(--border-strong);
+    }
+
+    h2 {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 1.38rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 14px;
+      color: var(--text-primary);
+    }
+
+    h3 {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: 12px;
+      color: var(--text-primary);
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      letter-spacing: 0.01em;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--surface-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.94rem;
+      margin-bottom: 14px;
+      min-height: 44px;
+      transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), background 0.2s var(--ease);
+    }
+
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #38bdf8;
+      background: rgba(6, 10, 20, 0.96);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    .password-field-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .password-field-wrap input {
+      margin-bottom: 0;
+      padding-right: 70px;
+    }
+
+    .pw-toggle-btn {
+      position: absolute;
+      right: 8px;
+      background: var(--surface-raised);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      min-height: 30px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: none;
+    }
+
+    .pw-toggle-btn:hover {
+      background: #24385c;
+      color: #ffffff;
+      box-shadow: none;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 16px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      min-height: 17px;
+      margin: 0;
+      accent-color: #06b6d4;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Buttons */
+    button {
+      background: var(--grad-btn);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-md);
+      padding: 10px 18px;
+      min-height: 42px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 6px 18px rgba(8, 145, 178, 0.28);
+      transition: transform 0.16s var(--ease), box-shadow 0.2s var(--ease), filter 0.2s var(--ease);
+    }
+
+    button:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.36);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button.secondary {
+      background: rgba(30, 41, 59, 0.72);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      box-shadow: none;
+    }
+
+    button.secondary:hover {
+      background: rgba(51, 65, 85, 0.85);
+      border-color: rgba(148, 163, 184, 0.42);
+      filter: none;
+      box-shadow: none;
+    }
+
+    button.success {
+      background: linear-gradient(135deg, #0d9488, #10b981);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
+    }
+
+    button.danger {
+      background: rgba(225, 29, 72, 0.85);
+      color: #ffffff;
+      border-color: rgba(251, 113, 133, 0.28);
+      box-shadow: none;
+    }
+
+    button.danger:hover {
+      background: #be123c;
+      filter: none;
+      box-shadow: none;
+    }
+
+    button.sm {
+      padding: 6px 12px;
+      min-height: 34px;
+      font-size: 0.8rem;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Rectangular Red Post-an-Assignment Action Button */
+    .red-post-rect-btn {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: #ffffff;
+      border: 1px solid rgba(254, 202, 202, 0.35);
+      border-radius: 10px;
+      padding: 10px 18px;
+      min-height: 42px;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      box-shadow: 0 8px 22px rgba(239, 68, 68, 0.38);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .red-post-rect-btn:hover {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+      filter: none;
+      box-shadow: 0 10px 26px rgba(239, 68, 68, 0.5);
+    }
+
+    .red-plus-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.22);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    /* Assignments Section Styling */
+    .assignments-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .assignment-composer-box {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(15, 23, 42, 0.9));
+      border: 1px solid rgba(239, 68, 68, 0.38);
+      border-radius: var(--radius-xl);
+      padding: 18px;
+      margin-bottom: 20px;
+      animation: fadeSlideUp 0.22s var(--ease) both;
+    }
+
+    .assignment-empty-state {
+      background: var(--surface-input);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-xl);
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    .assignment-card {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-left: 4px solid #ef4444;
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 14px;
+      animation: fadeSlideUp 0.22s var(--ease) both;
+    }
+
+    .assignment-card.overdue {
+      border-left-color: #f43f5e;
+    }
+
+    .assignment-card.upcoming {
+      border-left-color: #06b6d4;
+    }
+
+    .assignment-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .due-date-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.38);
+    }
+
+    .due-date-pill.upcoming {
+      background: rgba(6, 182, 212, 0.16);
+      color: #67e8f9;
+      border-color: rgba(6, 182, 212, 0.36);
+    }
+
+    .due-date-pill.due-today {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.42);
+    }
+
+    .assignment-body-text {
+      font-size: 0.95rem;
+      line-height: 1.62;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-bottom: 12px;
+    }
+
+    /* Admin Assignment Delegated Student Permissions List */
+    .perm-student-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .perm-student-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 13px;
+      cursor: pointer;
+      transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+    }
+
+    .perm-student-item:hover {
+      border-color: var(--border-glow);
+    }
+
+    .perm-student-item.allowed {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .perm-student-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      min-height: 18px;
+      margin: 0;
+      accent-color: #10b981;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Auth Card */
+    .auth-box {
+      max-width: 440px;
+      margin: 28px auto;
+      animation: fadeSlideUp 0.3s var(--ease) both;
+    }
+
+    .auth-brand-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .auth-brand-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #67e8f9;
+    }
+
+    .auth-brand-sub {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .error-msg {
+      color: #fda4af;
+      background: var(--danger-soft);
+      border: 1px solid rgba(244, 63, 94, 0.36);
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+      font-size: 0.86rem;
+      font-weight: 500;
+    }
+
+    .success-msg {
+      color: #6ee7b7;
+      background: var(--accent-emerald-soft);
+      border: 1px solid rgba(16, 185, 129, 0.36);
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+      font-size: 0.86rem;
+      font-weight: 500;
+    }
+
+    .info-msg {
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.32);
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+      font-size: 0.86rem;
+      font-weight: 500;
+    }
+
+    /* Profile Section Styles */
+    .profile-hero {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px;
+      border-radius: var(--radius-xl);
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.16), rgba(6, 182, 212, 0.1));
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      margin-bottom: 20px;
+    }
+
+    .profile-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: var(--grad-flow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #ffffff;
+      flex-shrink: 0;
+      box-shadow: 0 8px 20px rgba(6, 182, 212, 0.3);
+    }
+
+    .profile-info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+
+    .profile-field-box {
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+    }
+
+    .profile-field-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .profile-field-value {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      word-break: break-all;
+    }
+
+    .security-alert-card {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(59, 130, 246, 0.12));
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      border-radius: var(--radius-xl);
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+
+    .security-log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 13px;
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-top: 8px;
+      font-size: 0.85rem;
+    }
+
+    /* Futuristic Announcement Banner */
+    .banner {
+      background: linear-gradient(125deg, rgba(30, 58, 138, 0.65), rgba(14, 116, 144, 0.58));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: var(--radius-xl);
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .banner::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--grad-flow);
+    }
+
+    .banner-tag {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: #67e8f9;
+      font-weight: 700;
+    }
+
+    .banner-text {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #ffffff;
+      line-height: 1.48;
+    }
+
+    /* FEED MESSENGER NOTIFICATION ALERT CARD */
+    .feed-msg-alert {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.14) 0%, rgba(59, 130, 246, 0.14) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(244, 63, 94, 0.42);
+      border-radius: var(--radius-2xl);
+      padding: 18px 20px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 32px rgba(244, 63, 94, 0.16);
+      animation: fadeSlideUp 0.28s var(--ease) both;
+    }
+
+    .feed-alert-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .feed-alert-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .feed-alert-pulse-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(244, 63, 94, 0.18);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .feed-alert-pulse-icon .corner-dot {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--danger);
+      animation: pulseDot 1.6s infinite;
+    }
+
+    .feed-alert-title {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      color: #ffffff;
+    }
+
+    .feed-alert-sub {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .feed-alert-sources {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .feed-source-chip {
+      background: rgba(11, 18, 34, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      min-height: 44px;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: none;
+      text-align: left;
+      transition: transform 0.16s var(--ease), border-color 0.2s var(--ease), background 0.2s var(--ease);
+    }
+
+    .feed-source-chip:hover {
+      background: rgba(30, 58, 138, 0.55);
+      border-color: #38bdf8;
+      transform: translateY(-2px);
+      filter: none;
+      box-shadow: 0 8px 20px rgba(6, 182, 212, 0.22);
+    }
+
+    .chip-sender-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .chip-sender-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip-sender-preview {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      max-width: 210px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Course Section & Digital Timetable */
+    .course-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 18px;
+      scrollbar-width: thin;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .course-tab-btn {
+      background: var(--surface-input);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 8px 16px;
+      min-height: 38px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: none;
+    }
+
+    .course-tab-btn:hover {
+      color: var(--text-primary);
+      background: var(--surface-raised);
+      border-color: var(--border-glow);
+      filter: none;
+      box-shadow: none;
+    }
+
+    .course-tab-btn.active {
+      background: var(--grad-btn);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.32);
+    }
+
+    .course-panel-anim {
+      animation: fadeSlideUp 0.24s var(--ease) both;
+    }
+
+    .subject-overview-box {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-left: 4px solid #06b6d4;
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .subject-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .course-chip {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .course-chip.emerald {
+      background: var(--accent-emerald-soft);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .topic-card {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .topic-title {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .topic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .study-block {
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px;
+    }
+
+    .study-block-title {
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+      color: #67e8f9;
+    }
+
+    .study-block.how .study-block-title {
+      color: #6ee7b7;
+    }
+
+    .study-block.exam .study-block-title {
+      color: #fcd34d;
+    }
+
+    .study-list {
+      padding-left: 16px;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    .study-list li {
+      margin-bottom: 6px;
+    }
+
+    .study-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Digital Timetable Styling */
+    .tt-header-card {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.14), rgba(6, 182, 212, 0.09));
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-left: 4px solid #38bdf8;
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+
+    .tt-college-name {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .tt-college-sub {
+      font-size: 0.83rem;
+      color: #cbd5e1;
+      margin-top: 3px;
+    }
+
+    .tt-day-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tt-grid-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      background: var(--surface-input);
+      margin-bottom: 18px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table.tt-table {
+      width: 100%;
+      min-width: 820px;
+      border-collapse: collapse;
+    }
+
+    table.tt-table th,
+    table.tt-table td {
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.82rem;
+    }
+
+    table.tt-table th {
+      background: var(--surface-raised);
+      color: #67e8f9;
+      font-weight: 700;
+      text-align: center;
+      font-size: 0.75rem;
+      letter-spacing: 0.03em;
+    }
+
+    table.tt-table td.tt-day-cell {
+      background: rgba(17, 27, 48, 0.9);
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    table.tt-table tr.tt-highlight-row td {
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    table.tt-table tr.tt-highlight-row td.tt-day-cell {
+      background: rgba(56, 189, 248, 0.22);
+      color: #67e8f9;
+    }
+
+    .tt-slot-subject {
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .tt-slot-faculty {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .tt-slot-revised {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 0.67rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.32);
+    }
+
+    .tt-slot-lunch {
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .tt-slot-empty {
+      text-align: center;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .tt-day-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+
+    .tt-day-card {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+
+    .tt-day-card.today {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+
+    .tt-day-card-title {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tt-period-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .tt-period-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .tt-period-time {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #67e8f9;
+      white-space: nowrap;
+    }
+
+    /* Feed & User Rows */
+    .post-item, .user-row {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+      animation: fadeSlideUp 0.24s var(--ease) both;
+      transition: border-color 0.2s var(--ease);
+    }
+
+    .post-item:hover, .user-row:hover {
+      border-color: var(--border-strong);
+    }
+
+    .meta {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .role-badge {
+      font-size: 0.67rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      vertical-align: middle;
+    }
+
+    .role-badge.admin {
+      background: var(--warning-soft);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.32);
+    }
+
+    .role-badge.teacher {
+      background: var(--accent-emerald-soft);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.32);
+    }
+
+    .post-body {
+      font-size: 0.95rem;
+      line-height: 1.62;
+      color: var(--text-primary);
+      margin-bottom: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .replies {
+      margin-top: 14px;
+      padding-left: 14px;
+      border-left: 2px solid rgba(56, 189, 248, 0.32);
+    }
+
+    .reply-item {
+      font-size: 0.86rem;
+      line-height: 1.48;
+      margin-top: 8px;
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      padding: 10px 13px;
+      border-radius: var(--radius-md);
+      color: #e2e8f0;
+    }
+
+    /* Live Chat */
+    .chat-card {
+      padding: 18px;
+    }
+
+    @media (min-width: 768px) {
+      .chat-card {
+        padding: 24px;
+      }
+    }
+
+    .chat-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chat-selects {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      width: 100%;
+    }
+
+    @media (min-width: 680px) {
+      .chat-selects {
+        width: auto;
+      }
+    }
+
+    .chat-box {
+      height: min(56vh, 520px);
+      min-height: 320px;
+      overflow-y: auto;
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+
+    .chat-msg {
+      max-width: 82%;
+      padding: 11px 15px;
+      border-radius: 16px 16px 16px 4px;
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      align-self: flex-start;
+      word-break: break-word;
+      animation: fadeSlideUp 0.2s var(--ease) both;
+    }
+
+    .chat-msg.mine {
+      background: linear-gradient(135deg, #1d4ed8, #0e7490);
+      border-color: rgba(103, 232, 249, 0.35);
+      border-radius: 16px 16px 4px 16px;
+      align-self: flex-end;
+    }
+
+    .chat-sender {
+      font-size: 0.72rem;
+      color: rgba(241, 245, 249, 0.76);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .msg-del-btn {
+      background: transparent;
+      border: none;
+      color: #fda4af;
+      font-size: 0.72rem;
+      padding: 2px 6px;
+      min-height: 22px;
+      border-radius: 5px;
+      cursor: pointer;
+      box-shadow: none;
+    }
+
+    .msg-del-btn:hover {
+      background: rgba(244, 63, 94, 0.25);
+      filter: none;
+      box-shadow: none;
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .chat-input-row input {
+      margin-bottom: 0;
+      flex: 1;
+    }
+
+    /* Attendance & Tables */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-bottom: 14px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table.att-table {
+      width: 100%;
+      min-width: 440px;
+      border-collapse: collapse;
+      background: var(--surface-input);
+    }
+
+    table.att-table th, table.att-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 0.88rem;
+    }
+
+    table.att-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.att-table tbody tr:hover {
+      background: rgba(26, 41, 71, 0.5);
+    }
+
+    table.att-table th {
+      background: var(--surface-raised);
+      color: var(--text-secondary);
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .status-present {
+      background: var(--accent-emerald-soft);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .status-absent {
+      background: var(--danger-soft);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.3);
+    }
+
+    .status-leave {
+      background: var(--warning-soft);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .pct-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+    }
+
+    .pct-pill.low {
+      background: var(--danger-soft);
+      color: #fda4af;
+    }
+
+    .pct-pill.good {
+      background: var(--accent-emerald-soft);
+      color: #6ee7b7;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 3px;
+    }
+
+    .stat-lbl {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .report-card {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8em;
+      background: var(--surface-input);
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+    }
+
+    @media (max-width: 600px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .chat-msg {
+        max-width: 90%;
+      }
+      .card {
+        padding: 18px;
+        border-radius: var(--radius-xl);
+      }
+      .banner {
+        padding: 14px 16px;
+        border-radius: var(--radius-lg);
+      }
+      .chat-selects select {
+        flex: 1 1 100%;
+      }
+    }
+  </style>
+
+  <link rel="manifest" href="/ot-connect/manifest.json">
+  <meta name="theme-color" content="#0B1220">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+
+  <header>
+    <div class="brand-wrap">
+      <div class="brand" onclick="if(currentUser) switchTab('feed')">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+            <path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"/>
+          </svg>
+        </span>
+        <span>OT Connect</span>
+        <span class="brand-sub">· Occupational Therapy Classroom Hub</span>
+      </div>
+      <span id="connStatus" class="live-badge"><span class="dot"></span><span id="connText">Connecting...</span></span>
+    </div>
+
+    <div id="headerUser" class="header-actions hidden">
+      <!-- Desktop Section Strip -->
+      <div class="desktop-nav-strip" role="navigation" aria-label="Main Sections">
+        <button class="desktop-nav-btn active" id="deskTabFeed" onclick="switchTab('feed')">📰 Feed</button>
+        <button class="desktop-nav-btn" id="deskTabCourse" onclick="toggleCourseMenu(event, 'desktop')">📚 Course ▾</button>
+        <button class="desktop-nav-btn" id="deskTabAttendance" onclick="switchTab('attendance')">📋 Attendance</button>
+        <button class="desktop-nav-btn hidden" id="deskTabAdmin" onclick="switchTab('admin')">
+          <span>⚙️ Admin</span>
+          <span id="deskAdminDot" class="notif-dot hidden"></span>
+        </button>
+      </div>
+
+      <span id="activeSectionLabel" class="active-section-pill">📰 Class Feed</span>
+
+      <!-- Quick Header Messenger Pill -->
+      <button id="headerChatBtn" class="header-chat-btn" onclick="openPrimaryUnreadChat()" title="Open Messenger">
+        <span>💬</span>
+        <span class="header-chat-label">Chat</span>
+        <span id="headerChatBadge" class="notif-count-badge hidden">0</span>
+      </button>
+
+      <!-- Top Menu Bar Toggle (Profile & Sign Out only) -->
+      <button id="menuToggleBtn" class="menu-toggle-btn" onclick="toggleNavMenu(event)">
+        <span>☰</span>
+        <span>Menu</span>
+        <span id="menuDot" class="notif-dot hidden"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- COURSE DROPDOWN (Studies, Timetable & Assignments) -->
+  <div id="courseDropdown" class="course-sub-dropdown hidden" role="menu" aria-label="Course Menu">
+    <button type="button" class="course-sub-item active" id="courseSubStudies" onclick="openCourseSubSection('studies')">
+      <span>📖 Studies</span>
+      <span>›</span>
+    </button>
+    <button type="button" class="course-sub-item" id="courseSubTimetable" onclick="openCourseSubSection('timetable')">
+      <span>🗓️ Timetable</span>
+      <span>›</span>
+    </button>
+    <button type="button" class="course-sub-item" id="courseSubAssignments" onclick="openCourseSubSection('assignments')">
+      <span>➕ Assignments</span>
+      <span>›</span>
+    </button>
+  </div>
+
+  <!-- TOP MENU DROPDOWN (Profile & Sign Out ONLY) -->
+  <nav id="navDropdown" class="nav-dropdown hidden" aria-label="Account Menu">
+    <div class="nav-user-card">
+      <div id="menuUserName" class="nav-user-name"></div>
+      <div id="menuUserRole" class="nav-user-role"></div>
+    </div>
+
+    <button class="nav-item-btn" id="menuProfile" onclick="selectMenuTab('profile')">
+      <span>👤 My Profile</span>
+      <span>›</span>
+    </button>
+
+    <div class="nav-divider"></div>
+    <button class="secondary sm" style="width:100%;" onclick="logout()">Sign Out</button>
+  </nav>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR -->
+  <nav id="mobileBottomNav" class="mobile-bottom-nav hidden" aria-label="Mobile Navigation">
+    <button class="mobile-nav-tab active" id="mobTabFeed" onclick="switchTab('feed')">
+      <span class="mobile-nav-icon">📰</span>
+      <span>Feed</span>
+    </button>
+    <button class="mobile-nav-tab" id="mobTabCourse" onclick="toggleCourseMenu(event, 'mobile')">
+      <span class="mobile-nav-icon">📚</span>
+      <span>Course ▾</span>
+    </button>
+    <button class="mobile-nav-tab" id="mobTabAttendance" onclick="switchTab('attendance')">
+      <span class="mobile-nav-icon">📋</span>
+      <span>Attendance</span>
+    </button>
+    <button class="mobile-nav-tab hidden" id="mobTabAdmin" onclick="switchTab('admin')">
+      <span class="mobile-nav-icon">⚙️<span id="mobAdminDot" class="mobile-nav-dot hidden"></span></span>
+      <span>Admin</span>
+    </button>
+  </nav>
+
+  <div class="container">
+    <!-- AUTH VIEW -->
+    <div id="authView" class="auth-box card">
+      <div class="auth-brand-header">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+            <path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"/>
+          </svg>
+        </span>
+        <div>
+          <div class="auth-brand-title">OT Connect Portal</div>
+          <div class="auth-brand-sub">Bachelor of Occupational Therapy · Live Hub</div>
+        </div>
+      </div>
+
+      <h2>Sign In to OT Connect</h2>
+      <div id="authNotice" class="info-msg">Syncing with classroom cloud database...</div>
+      <div id="authError" class="error-msg hidden"></div>
+
+      <div id="firstTimeAdminBox" class="hidden" style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border);">
+        <p style="font-size:0.86rem;color:var(--text-secondary);margin-bottom:12px;">No Admin account exists in the cloud yet. Claim your permanent Admin login:</p>
+        <button class="success" style="width:100%;" onclick="showAdminSetup()">First-Time Admin Setup (Claim Admin)</button>
+      </div>
+
+      <div id="adminSetupForm" class="hidden">
+        <h3>Create Cloud Admin Account</h3>
+        <label>Admin Full Name</label>
+        <input id="setupAdminName" placeholder="e.g., Kasinath" />
+        <label>Admin User ID (for login)</label>
+        <input id="setupAdminId" placeholder="e.g., admin" />
+        <label>Admin Password</label>
+        <div class="password-field-wrap">
+          <input id="setupAdminPass" type="password" placeholder="Choose a strong password" />
+          <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('setupAdminPass', this)">Show</button>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="setupRememberDevice" checked />
+          <span>Keep me signed in on this device until I sign out</span>
+        </label>
+        <button class="success" style="width:100%;margin-bottom:8px;" onclick="createInitialAdmin()">Save Admin to Cloud</button>
+        <button class="secondary" style="width:100%;" onclick="hideAdminSetup()">Cancel</button>
+      </div>
+
+      <div id="loginForm">
+        <label>User ID</label>
+        <input id="loginUserId" placeholder="Enter your User ID" autocomplete="username" />
+        <label>Password</label>
+        <div class="password-field-wrap">
+          <input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" onkeydown="if(event.key==='Enter') login()" />
+          <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('loginPassword', this)">Show</button>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="rememberDevice" checked />
+          <span>Keep me signed in on this device until I sign out</span>
+        </label>
+        <button style="width:100%;" onclick="login()">Sign In</button>
+      </div>
+    </div>
+
+    <!-- MAIN HUB VIEW -->
+    <div id="hubView" class="hidden">
+      <div class="banner">
+        <div class="banner-tag">📢 Class Notice &amp; Announcement</div>
+        <div id="bannerDisplay" class="banner-text">Welcome to OT Connect!</div>
+      </div>
+
+      <!-- SECTION 1: CLASS FEED -->
+      <div id="sectionFeed" class="section-enter">
+        <!-- LIVE MESSENGER NOTIFICATION HUB INSIDE FEED -->
+        <div id="feedMessengerAlert" class="feed-msg-alert hidden" role="region" aria-label="New Messages Notification"></div>
+
+        <div class="card">
+          <h3>Post an Update or Question</h3>
+          <textarea id="newPostContent" rows="3" placeholder="Share notes, reminders, or ask a question to the class..."></textarea>
+          <button onclick="publishPost()">Publish to Live Feed</button>
+        </div>
+        <div id="feedList"></div>
+      </div>
+
+      <!-- SECTION 2: EXPANDED LIVE CLASS CHAT -->
+      <div id="sectionChat" class="hidden section-enter">
+        <div class="card chat-card">
+          <div class="chat-controls">
+            <div>
+              <h3 style="margin:0;">Real-Time Classroom Messenger</h3>
+              <div id="chatSubtitle" style="font-size:0.78rem;color:var(--text-secondary);margin-top:2px;">Group &amp; 1-on-1 messaging</div>
+            </div>
+            <div class="chat-selects">
+              <select id="chatChannel" style="width:auto;margin:0;padding:8px 12px;min-height:38px;" onchange="onChatChannelChange()">
+                <option value="general">🌐 All Class (Students &amp; Teachers)</option>
+                <option value="doubts">❓ Study &amp; Exam Doubts</option>
+                <option value="private">🔒 Private Message (1-on-1)</option>
+              </select>
+              <select id="privateRecipient" class="hidden" style="width:auto;margin:0;padding:8px 12px;min-height:38px;" onchange="onPrivateRecipientChange()"></select>
+              <button id="clearChatBtn" class="danger sm hidden" onclick="clearCurrentChat()">Clear Channel</button>
+            </div>
+          </div>
+          <div id="chatMessages" class="chat-box"></div>
+          <div class="chat-input-row">
+            <input id="chatInput" placeholder="Type a live message..." onkeydown="if(event.key==='Enter') sendChat()" />
+            <button onclick="sendChat()">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 3: COURSE (STUDIES, TIMETABLE & ASSIGNMENTS) -->
+      <div id="sectionCourse" class="hidden section-enter">
+        <!-- Course Internal Sub-Nav Bar -->
+        <div class="course-tabs" role="tablist" aria-label="Course Sections" style="margin-bottom:16px;">
+          <button type="button" class="course-tab-btn active" id="coursePillStudies" onclick="openCourseSubSection('studies')">📖 Studies</button>
+          <button type="button" class="course-tab-btn" id="coursePillTimetable" onclick="openCourseSubSection('timetable')">🗓️ Timetable</button>
+          <button type="button" class="course-tab-btn" id="coursePillAssignments" onclick="openCourseSubSection('assignments')">➕ Assignments</button>
+        </div>
+
+        <!-- STUDIES VIEW -->
+        <div id="courseStudiesView" class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+            <h3 style="margin:0;">📖 Studies — First Year University Subjects</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="secondary sm" onclick="openCourseSubSection('timetable')">🗓️ Timetable</button>
+              <button type="button" class="secondary sm" onclick="openCourseSubSection('assignments')">➕ Assignments</button>
+            </div>
+          </div>
+          <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:14px;">
+            Structured from RGUHS Bachelor of Occupational Therapy (BOT) allied health foundations and the NCAHP Competency-Based Curriculum for Occupational Therapy (university exam subjects only).
+          </p>
+
+          <div class="course-tabs" role="tablist" aria-label="University Exam Subjects">
+            <button class="course-tab-btn active" id="courseTab_anatomy" onclick="selectCourseSubject('anatomy')">🦴 Anatomy</button>
+            <button class="course-tab-btn" id="courseTab_physiology" onclick="selectCourseSubject('physiology')">💓 Physiology</button>
+            <button class="course-tab-btn" id="courseTab_biochemistry" onclick="selectCourseSubject('biochemistry')">🧬 Biochemistry</button>
+            <button class="course-tab-btn" id="courseTab_fot1" onclick="selectCourseSubject('fot1')">🧩 Fundamentals of OT I</button>
+            <button class="course-tab-btn" id="courseTab_fot2" onclick="selectCourseSubject('fot2')">🛠️ Fundamentals of OT II</button>
+          </div>
+
+          <div id="courseSubjectContent" class="course-panel-anim"></div>
+        </div>
+
+        <!-- DIGITAL TIMETABLE VIEW -->
+        <div id="courseTimetableView" class="card hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;">🗓️ Class Timetable</h3>
+              <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">Digital Weekly Schedule</div>
+            </div>
+            <button type="button" class="secondary sm" onclick="openCourseSubSection('studies')">← Back to Studies</button>
+          </div>
+
+          <div class="tt-header-card">
+            <div class="tt-college-name">ACHARYA COLLEGE OF ALLIED HEALTH SCIENCES</div>
+            <div class="tt-college-sub">Soladevanahalli Bengaluru - 560107 · Affiliated to Rajiv Gandhi University of Health Sciences, Karnataka</div>
+            <div class="subject-meta-row" style="margin-top:10px;">
+              <span class="course-chip">Monday – Saturday</span>
+              <span class="course-chip emerald">9:00 AM – 4:00 PM</span>
+              <span class="course-chip" style="background:rgba(245,158,11,0.14);color:#fcd34d;border-color:rgba(245,158,11,0.3);">Includes Handwritten Revisions</span>
+            </div>
+          </div>
+
+          <div id="timetableDayPills" class="tt-day-pills" role="tablist" aria-label="Filter Timetable by Day"></div>
+          <div id="timetableDigitalBody" class="course-panel-anim"></div>
+        </div>
+
+        <!-- ASSIGNMENTS VIEW -->
+        <div id="courseAssignmentsView" class="card hidden">
+          <div class="assignments-topbar">
+            <div>
+              <h3 style="margin:0;">➕ Assignments</h3>
+              <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:2px;">
+                Class assignments &amp; submission due dates
+              </div>
+            </div>
+            <!-- Rectangular Red Button (Visible ONLY to Admin and Admin-selected Students) -->
+            <button type="button" id="postAssignmentRectBtn" class="red-post-rect-btn hidden" onclick="toggleAssignmentComposer()">
+              <span class="red-plus-badge">+</span>
+              <span>Post an Assignment</span>
+            </button>
+          </div>
+
+          <!-- Collapsible Assignment Composer (Admin & Authorized Students only) -->
+          <div id="assignmentComposerBox" class="assignment-composer-box hidden">
+            <h3 style="margin-bottom:10px;color:#fecaca;">📌 New Assignment</h3>
+            <label for="assignmentTextInput">Assignment Details</label>
+            <textarea id="assignmentTextInput" rows="3" placeholder="Type the assignment topic, instructions, or subject details..."></textarea>
+
+            <div style="max-width:260px;">
+              <label for="assignmentDueDateInput">Due Date</label>
+              <input type="date" id="assignmentDueDateInput" />
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
+              <button type="button" class="red-post-rect-btn" onclick="publishAssignment()">Publish Assignment</button>
+              <button type="button" class="secondary" onclick="toggleAssignmentComposer(false)">Cancel</button>
+            </div>
+          </div>
+
+          <!-- Live Assignments Feed (Empty initially until posted) -->
+          <div id="assignmentsListContainer"></div>
+        </div>
+      </div>
+
+      <!-- SECTION 4: ATTENDANCE -->
+      <div id="sectionAttendance" class="hidden section-enter">
+        <div id="attendanceMarkCard" class="card hidden">
+          <h3>Mark Class Attendance</h3>
+          <label for="attendanceDate">Date</label>
+          <input type="date" id="attendanceDate" onchange="loadAttendanceDraftForDate()" style="max-width:240px;" />
+
+          <div class="table-wrap">
+            <table class="att-table">
+              <thead>
+                <tr>
+                  <th>Student Name</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="attendanceMarkBody"></tbody>
+            </table>
+          </div>
+
+          <button class="success" onclick="submitAttendance()">Submit Attendance</button>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+            <div>
+              <h3 id="attendanceReportsTitle" style="margin-bottom:4px;">Attendance Reports</h3>
+              <p id="attendanceReportsSubtitle" style="font-size:0.84rem;color:var(--text-secondary);"></p>
+            </div>
+            <div>
+              <label for="attendanceMonthFilter" style="margin-bottom:4px;">Select Month</label>
+              <input type="month" id="attendanceMonthFilter" onchange="renderAttendanceSection()" style="margin:0;padding:8px 12px;min-height:38px;width:auto;" />
+            </div>
+          </div>
+
+          <div id="attendanceMonthlySummary"></div>
+          <div id="attendanceReportsList"></div>
+        </div>
+      </div>
+
+      <!-- SECTION 5: MY PROFILE -->
+      <div id="sectionProfile" class="hidden section-enter">
+        <div class="card">
+          <h3>👤 My Profile</h3>
+          <div class="profile-hero">
+            <div id="profileAvatar" class="profile-avatar">OT</div>
+            <div>
+              <div id="profileHeroName" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.18rem;font-weight:800;color:var(--text-primary);"></div>
+              <div style="margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span id="profileHeroRoleBadge" class="role-badge">STUDENT</span>
+                <span id="profilePasswordSecurityTag" style="font-size:0.76rem;color:var(--text-secondary);"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="profile-info-grid">
+            <div class="profile-field-box">
+              <div class="profile-field-label">Full Name</div>
+              <div class="profile-field-value">
+                <span id="profileFieldName">—</span>
+              </div>
+            </div>
+
+            <div class="profile-field-box">
+              <div class="profile-field-label">User ID (Login Username)</div>
+              <div class="profile-field-value">
+                <code id="profileFieldId" style="font-size:0.9rem;">—</code>
+              </div>
+            </div>
+
+            <div class="profile-field-box">
+              <div class="profile-field-label">Password</div>
+              <div class="profile-field-value">
+                <span id="profilePasswordDisplay" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">••••••••</span>
+                <button type="button" id="profileTogglePwBtn" class="pw-toggle-btn" style="position:static;" onclick="toggleProfilePasswordDisplay()">Show</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Change Password Card -->
+        <div id="profileChangePasswordCard" class="card">
+          <h3>🔒 Change Password</h3>
+          <p style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:14px;">
+            Your new password is encrypted with a one-way cryptographic hash before saving. Neither the Admin nor anyone else can view your new password.
+          </p>
+
+          <div id="profilePwFeedback" class="hidden"></div>
+
+          <label for="profileCurrentPass">Current Password</label>
+          <div class="password-field-wrap">
+            <input id="profileCurrentPass" type="password" placeholder="Enter your current password" autocomplete="current-password" />
+            <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('profileCurrentPass', this)">Show</button>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="profileNewPass">New Password</label>
+              <div class="password-field-wrap">
+                <input id="profileNewPass" type="password" placeholder="Minimum 4 characters" autocomplete="new-password" />
+                <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('profileNewPass', this)">Show</button>
+              </div>
+            </div>
+            <div>
+              <label for="profileConfirmPass">Confirm New Password</label>
+              <div class="password-field-wrap">
+                <input id="profileConfirmPass" type="password" placeholder="Re-enter new password" autocomplete="new-password" />
+                <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('profileConfirmPass', this)">Show</button>
+              </div>
+            </div>
+          </div>
+
+          <button class="success" onclick="changeUserPassword()">Update Password Securely</button>
+        </div>
+      </div>
+
+      <!-- SECTION 6: ADMIN PANEL -->
+      <div id="sectionAdmin" class="hidden section-enter">
+        <div id="adminPasswordLogsCard" class="security-alert-card hidden"></div>
+
+        <div class="card">
+          <h3>Update Live Announcement</h3>
+          <label>Class Announcement Banner</label>
+          <input id="adminBannerInput" placeholder="Enter urgent notice for all phones..." />
+          <button class="success" onclick="saveClassroomMeta()">Update Live Banner</button>
+        </div>
+
+        <!-- Admin Control: Select Students Allowed to Post Assignments -->
+        <div class="card">
+          <h3>📌 Assignment Posting Permissions (Select Students)</h3>
+          <p style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:10px;">
+            Admin always has permission to post assignments. Select any students below whom you also want to allow to post in the <strong>Course → Assignments</strong> tab.
+          </p>
+          <div id="adminAssignmentPermissionsList"></div>
+        </div>
+
+        <div class="card">
+          <h3>Add New Student or Teacher Account</h3>
+          <div class="grid-2">
+            <div>
+              <label>Full Name</label>
+              <input id="newUserName" placeholder="e.g., Rahul Sharma" />
+            </div>
+            <div>
+              <label>Role</label>
+              <select id="newUserRole">
+                <option value="student">Student</option>
+                <option value="teacher">Teacher</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div>
+              <label>User ID (Login Username)</label>
+              <input id="newUserId" placeholder="e.g., rahul01" />
+            </div>
+            <div>
+              <label>Initial Password</label>
+              <input id="newUserPass" placeholder="Set initial password" />
+            </div>
+          </div>
+          <button onclick="addUserAccount()">Add User to Cloud Database</button>
+        </div>
+
+        <div class="card">
+          <h3>Registered Classroom Accounts (<span id="userCount">0</span>)</h3>
+          <p style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:14px;">
+            Once a student or teacher updates their password, their new password is encrypted and hidden from everyone—including Admin.
+          </p>
+          <div id="usersList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCrvAaCLnVIVgwEttwoGcqtN3uxQFWaSS4",
+      authDomain: "ot-connect-17f76.firebaseapp.com",
+      databaseURL: "https://ot-connect-17f76-default-rtdb.firebaseio.com",
+      projectId: "ot-connect-17f76",
+      storageBucket: "ot-connect-17f76.firebasestorage.app",
+      messagingSenderId: "853189773316",
+      appId: "1:853189773316:web:a8d5320265febd85890d51",
+      measurementId: "G-TG4QXFD9PT"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.database();
+
+    const STORAGE_USER_KEY = "ot_logged_user";
+    const STORAGE_READ_PREFIX = "ot_read_receipts_";
+    const STORAGE_SESSION_PW_PREFIX = "ot_session_pw_";
+
+    const COURSE_SYLLABUS = {
+      anatomy: {
+        title: "Human Anatomy (Theory, Histology & Practicals)",
+        framework: "RGUHS Allied Health / BOT Syllabus + NCAHP Competency Framework",
+        summary: "Builds structural knowledge of the human body with direct links to joint mechanics, nerve/vessel pathways, histology slides, and radiographs.",
+        topics: [
+          {
+            name: "1. General Anatomy, Basic Tissues & Musculoskeletal System",
+            whatToStudy: [
+              "Anatomical planes, positions, epithelium & glands classification, connective tissue & cartilage types.",
+              "Long bone parts, compact bone histology, vertebral column, intervertebral disc & fetal skull fontanelles.",
+              "Joint classification, synovial joint structure, skeletal/cardiac/smooth muscle histology & major muscle groups."
+            ],
+            howToStudy: [
+              "Draw labeled diagrams of synovial joints, vertebral segments, and histology slides from memory.",
+              "Handle osteology models and normal joint radiographs to connect bone landmarks with muscle attachments."
+            ],
+            examPlan: [
+              "Weekly: Master 2 joint/bone/tissue sets and draw 3 labeled diagrams.",
+              "Pre-Exam: Practice short-answer notes (synovial joint, cartilage types) and OSPE/spotter bone & slide identification."
+            ]
+          },
+          {
+            name: "2. Cardiorespiratory, GI & Genitourinary Systems",
+            whatToStudy: [
+              "Heart chambers, pericardium, coronary supply, systemic/pulmonary circulation, major arteries/veins & lymphatic drainage.",
+              "GIT parts (oral cavity to large intestine), liver, biliary tract, pancreas, spleen & peritoneum.",
+              "Respiratory tract, bronchopulmonary segments, diaphragm, pleura & male/female reproductive gross/histology."
+            ],
+            howToStudy: [
+              "Trace blood flow and arterial/venous branches step-by-step on clean flowcharts.",
+              "Review normal chest/pelvis radiographs and organ histology slides alongside theory notes."
+            ],
+            examPlan: [
+              "Weekly: Revise one organ system's gross anatomy + histology together.",
+              "Pre-Exam: Drill high-yield questions (heart blood supply, bronchopulmonary segments, liver/pelvis relations)."
+            ]
+          },
+          {
+            name: "3. Nervous System & Special Senses",
+            whatToStudy: [
+              "Neuron structure, cerebrum, cerebellum, brainstem (midbrain, pons, medulla), spinal cord & spinal nerves.",
+              "Meninges, ventricles, CSF circulation, basal nuclei, cerebral blood supply, cranial nerves & autonomic plexuses.",
+              "Skin histology & appendages; eye layers, extraocular muscles & nerve supply; external, middle & inner ear."
+            ],
+            howToStudy: [
+              "Build a master table of cranial nerves (number, name, sensory/motor/mixed, key function) and brain/cord tracts.",
+              "Link neuroanatomy pathways directly to functional movement and sensory loss seen in OT."
+            ],
+            examPlan: [
+              "Weekly: Memorize one neuro/special-sense block and test recall with blank diagrams.",
+              "Pre-Exam: Focus on CSF pathway, blood supply of brain, cranial nerves, and brain/cord/nerve histology."
+            ]
+          }
+        ]
+      },
+      physiology: {
+        title: "Human Physiology (Cellular, Systemic & Neuro-Sensory)",
+        framework: "RGUHS Allied Health / BOT Syllabus + NCAHP Competency Framework",
+        summary: "Explains how cells, organs, muscles, nerves, and sensory systems maintain homeostasis and power purposeful human movement.",
+        topics: [
+          {
+            name: "1. General, Blood, Nerve-Muscle & Autonomic Physiology",
+            whatToStudy: [
+              "Cell membrane transport, homeostasis, blood components, coagulation, blood groups & immunity.",
+              "Resting membrane potential, action potential, neuromuscular junction (NMJ) transmission & skeletal muscle contraction.",
+              "Sympathetic and parasympathetic responses and autonomic regulation."
+            ],
+            howToStudy: [
+              "Map out excitation-contraction coupling and NMJ steps in numbered sequences.",
+              "Compare sympathetic vs. parasympathetic effects across organ systems using a side-by-side chart."
+            ],
+            examPlan: [
+              "Weekly: Summarize NMJ, muscle twitch/tetanus, and blood mechanisms on one-page cheat sheets.",
+              "Pre-Exam: Practice structured long/short answers with clear graphs (action potential, muscle contraction)."
+            ]
+          },
+          {
+            name: "2. Cardiovascular, Respiratory, Renal & Endocrine Physiology",
+            whatToStudy: [
+              "Cardiac cycle, cardiac output, blood pressure regulation, ECG basics & regional circulation.",
+              "Lung volumes/capacities, mechanics of breathing, gas exchange & neural/chemical respiratory control.",
+              "Glomerular filtration, tubular handling, acid-base balance & major endocrine hormones/feedback loops."
+            ],
+            howToStudy: [
+              "Practice drawing and labeling standard physiological curves (cardiac cycle, spirometry volumes, oxygen dissociation).",
+              "Connect exercise/activity demands to cardiorespiratory and endocrine adjustments."
+            ],
+            examPlan: [
+              "Weekly: Pick two organ systems, sketch their key curves, and explain physiological mechanisms in plain words.",
+              "Pre-Exam: Revise definitions, normal values, and homeostatic feedback loops under timed recall."
+            ]
+          },
+          {
+            name: "3. Neurophysiology & Special Senses",
+            whatToStudy: [
+              "Sensory receptors, ascending/descending tracts, stretch/withdrawal reflexes, muscle tone & posture control.",
+              "Cerebellar and basal ganglia roles in motor coordination, cortical areas, sleep/EEG & higher functions.",
+              "Vision optics/retinal pathways, hearing/vestibular equilibrium, taste, olfaction & pain pathways."
+            ],
+            howToStudy: [
+              "Connect tracts, cerebellum, basal ganglia, and vestibular/proprioceptive pathways to motor control and balance.",
+              "Use clinical/functional scenarios to test how lesions alter tone, coordination, or sensation."
+            ],
+            examPlan: [
+              "Weekly: Review one sensory/motor pathway and sketch its pathway from receptor/origin to target.",
+              "Pre-Exam: Prioritize reflex arc, cerebellar vs. basal ganglia functions, tracts, and sensory physiology."
+            ]
+          }
+        ]
+      },
+      biochemistry: {
+        title: "Biochemistry (Biomolecules, Metabolism & Clinical Basics)",
+        framework: "RGUHS Allied Health / BOT Syllabus + NCAHP Competency Framework",
+        summary: "Covers chemical building blocks, energy metabolism, enzymes, nutrition, and biochemical markers relevant to health and rehabilitation.",
+        topics: [
+          {
+            name: "1. Biomolecules, Enzymes & Bioenergetics",
+            whatToStudy: [
+              "Classification, structure & biomedical roles of carbohydrates, lipids, amino acids/proteins & nucleic acids.",
+              "Enzyme kinetics, coenzymes, factors affecting enzyme activity, inhibition & clinical/diagnostic significance.",
+              "Biological oxidation, electron transport chain & ATP generation."
+            ],
+            howToStudy: [
+              "Group biomolecules by structure and function rather than memorizing isolated lists.",
+              "Use clear summary tables for enzyme classes, inhibitors, and high-energy compounds."
+            ],
+            examPlan: [
+              "Weekly: Create one summary sheet per biomolecule class and test enzyme/coenzyme pairs.",
+              "Pre-Exam: Practice short notes on enzyme regulation, protein structure levels, and ETC basics."
+            ]
+          },
+          {
+            name: "2. Carbohydrate, Lipid, Protein & Nucleotide Metabolism",
+            whatToStudy: [
+              "Glycolysis, TCA cycle, glycogenesis/glycogenolysis, gluconeogenesis, HMP shunt & blood glucose regulation.",
+              "Beta-oxidation of fatty acids, ketone bodies, cholesterol/lipoprotein overview & lipid disorders.",
+              "Transamination, deamination, urea cycle, essential amino acids & basic purine/pyrimidine catabolism."
+            ],
+            howToStudy: [
+              "Focus on pathway entry/exit points, rate-limiting steps, energy yield, and fed vs. fasting control.",
+              "Draw simplified pathway arrows instead of memorizing every intermediate structure at once."
+            ],
+            examPlan: [
+              "Weekly: Redraw 2–3 core metabolic pathways from memory and note their key regulatory steps.",
+              "Pre-Exam: Drill glycolysis/TCA/urea cycle overviews and metabolic disorders (e.g., diabetes, ketosis)."
+            ]
+          },
+          {
+            name: "3. Vitamins, Minerals, Nutrition & Acid-Base / Organ Function",
+            whatToStudy: [
+              "Water-soluble and fat-soluble vitamins: active forms, biochemical functions & deficiency conditions.",
+              "Major and trace minerals (calcium, phosphorus, iron, iodine, sodium, potassium) & balanced nutrition basics.",
+              "Water/electrolyte balance, acid-base buffers/disorders & liver/kidney/lipid/glucose biochemical tests."
+            ],
+            howToStudy: [
+              "Pair every vitamin and mineral with its deficiency signs and dietary/clinical relevance.",
+              "Review basic lab interpretation concepts (blood glucose, LFT/RFT markers, electrolytes) for clinical context."
+            ],
+            examPlan: [
+              "Weekly: Complete vitamin/mineral flash-cards and review one clinical lab/acid-base topic.",
+              "Pre-Exam: Revise deficiency syndromes, mineral roles, and short notes on acid-base and organ function tests."
+            ]
+          }
+        ]
+      },
+      fot1: {
+        title: "Fundamentals of Occupational Therapy I",
+        framework: "RGUHS BOT Foundation + NCAHP Competency-Based OT Curriculum",
+        summary: "Introduces the identity, history, philosophy, core concepts of occupation, and therapeutic foundations of Occupational Therapy.",
+        topics: [
+          {
+            name: "1. History, Philosophy & Core Identity of OT",
+            whatToStudy: [
+              "Evolution of OT globally and in India, moral treatment, Arts & Crafts/reconstruction roots & modern shift to evidence/competency.",
+              "Core philosophy: relationship between meaningful occupation, health, well-being, and participation.",
+              "Roles of the occupational therapist across promotive, preventive, curative, and rehabilitative care."
+            ],
+            howToStudy: [
+              "Build a timeline linking historical milestones to how OT practice evolved.",
+              "Practice explaining in your own words how OT differs from general medical or exercise-only care."
+            ],
+            examPlan: [
+              "Weekly: Write a concise 150-word summary on OT philosophy and historical milestones.",
+              "Pre-Exam: Prepare structured answers on history of OT, occupation as therapy, and multidisciplinary teamwork."
+            ]
+          },
+          {
+            name: "2. Occupation, Activity Analysis & Practice Frameworks",
+            whatToStudy: [
+              "Meaning of occupation vs. activity vs. task; client factors, performance skills, performance patterns & contexts/environments.",
+              "Activity analysis: breaking down steps, postures, required ROM/strength/endurance, sensory/cognitive demands & safety.",
+              "Foundational concepts of occupation-centered models and the Occupational Therapy Practice Framework (OTPF)."
+            ],
+            howToStudy: [
+              "Analyze everyday activities (brushing teeth, tying shoelaces, cooking, writing) step by step.",
+              "Check how changing environment, tools, or task steps changes the physical and cognitive demand."
+            ],
+            examPlan: [
+              "Weekly: Perform a full activity analysis on 2 everyday tasks using a fixed checklist.",
+              "Pre-Exam: Practice structured activity-analysis tables and domain/process definitions."
+            ]
+          },
+          {
+            name: "3. Therapeutic Use of Self, Safety & Professional Conduct",
+            whatToStudy: [
+              "Therapeutic relationship, active listening, empathy, communication across age/cultural groups & graded interaction.",
+              "Infection control, body mechanics, ergonomics, patient handling safety & fall/hazard awareness.",
+              "Professional ethics, confidentiality, scope of practice & competency-based healthcare standards."
+            ],
+            howToStudy: [
+              "Role-play or write responses to realistic classroom/clinical communication and safety scenarios.",
+              "Connect safe body mechanics during patient transfer to protecting both client and therapist."
+            ],
+            examPlan: [
+              "Weekly: Review one safety/ethics/therapeutic-use-of-self case and note key principles.",
+              "Pre-Exam: Revise definitions, communication barriers, body mechanics rules, and ethical duties."
+            ]
+          }
+        ]
+      },
+      fot2: {
+        title: "Fundamentals of Occupational Therapy II",
+        framework: "RGUHS BOT Foundation + NCAHP Competency-Based OT Curriculum",
+        summary: "Builds practical foundations in client evaluation, activity grading and adaptation, assistive/orthotic principles, and clinical documentation.",
+        topics: [
+          {
+            name: "1. Evaluation Process & Clinical Reasoning",
+            whatToStudy: [
+              "Occupational profile, interviewing, observation of task performance & identifying occupational strengths and barriers.",
+              "Basics of goal setting (client-centered, measurable, functional) and intervention planning.",
+              "Clinical reasoning types (procedural, interactive, conditional, pragmatic) in early OT decision-making."
+            ],
+            howToStudy: [
+              "Practice writing short occupational profiles from sample case vignettes.",
+              "Always link an observed impairment or environmental barrier to a specific daily activity goal."
+            ],
+            examPlan: [
+              "Weekly: Draft 2 functional goals and an evaluation checklist from a short case prompt.",
+              "Pre-Exam: Revise steps of OT evaluation, types of clinical reasoning, and goal-writing structure."
+            ]
+          },
+          {
+            name: "2. Grading, Adaptation, ADLs/IADLs & Assistive Foundations",
+            whatToStudy: [
+              "Grading activities (increasing/decreasing demand by time, weight, complexity, posture, or cues) vs. adapting/modifying tasks or environment.",
+              "Basic ADLs (bathing, dressing, toileting, grooming, feeding) and IADLs (home management, study/work routines, community mobility).",
+              "Introduction to assistive devices, adaptive equipment, seating/positioning basics & splinting/orthotic principles."
+            ],
+            howToStudy: [
+              "Compare 'grading up/down' vs. 'adapting' on the same task so you don't confuse the two in exams.",
+              "Sketch or list practical adaptations for common dressing, feeding, or writing difficulties."
+            ],
+            examPlan: [
+              "Weekly: Take one ADL/IADL task and write 2 ways to grade it and 2 ways to adapt it.",
+              "Pre-Exam: Focus on grading vs. adaptation, ADL/IADL examples, and basic assistive/orthotic concepts."
+            ]
+          },
+          {
+            name: "3. Documentation, Outcome Tracking & Reflective Practice",
+            whatToStudy: [
+              "Clear, objective clinical notes (SOAP/progress notes), confidentiality, accurate record-keeping & respectful terminology.",
+              "Tracking client progress over sessions and using structured reflection to improve clinical skills.",
+              "Preparing for clinical postings: observation habits, punctuality, feedback receptiveness & teamwork."
+            ],
+            howToStudy: [
+              "Rewrite vague or judgmental notes into clear, objective, functional statements.",
+              "Keep a brief weekly reflection log of what you learned and what needs more practice."
+            ],
+            examPlan: [
+              "Weekly: Write one short clinical note and one 5-line reflection entry.",
+              "Pre-Exam: Review documentation rules, confidentiality, and reflective practice steps."
+            ]
+          }
+        ]
+      }
+    };
+
+    const TIMETABLE_PERIODS = [
+      { key: "p1", label: "9:00–10:00 AM" },
+      { key: "p2", label: "10:00–10:45 AM" },
+      { key: "p3", label: "11:00 AM–12:00 PM" },
+      { key: "p4", label: "12:00–1:00 PM" },
+      { key: "lunch", label: "1:00–2:00 PM" },
+      { key: "p6", label: "2:00–3:00 PM" },
+      { key: "p7", label: "3:00–4:00 PM" }
+    ];
+
+    const CLASS_TIMETABLE = [
+      {
+        day: "MONDAY",
+        slots: {
+          p1: { subject: "BIO-CHEMISTRY", faculty: "Mrs. Navya" },
+          p2: { subject: "PHYSIOLOGY", faculty: "Handwritten correction (replaces FOT-1 / Ms. Sunaina)", revised: true },
+          p3: { subject: "BIO-CHEMISTRY", faculty: "Ms. Keerthi" },
+          p4: { subject: "FOT-1", faculty: "Ms. Navashree" },
+          lunch: { type: "lunch", label: "LUNCH" },
+          p6: { subject: "Clinical Demonstration", faculty: "Practical / Clinical Session" },
+          p7: { subject: "EVS", faculty: "Mrs. Madhumitha" }
+        }
+      },
+      {
+        day: "TUESDAY",
+        slots: {
+          p1: { subject: "FOT-1", faculty: "Mrs. Madhumitha" },
+          p2: { subject: "PHYSIOLOGY", faculty: "Mrs. Swetha" },
+          p3: { subject: "PHYSIOLOGY", faculty: "Mrs. Swetha" },
+          p4: { subject: "PHYSIOLOGY", faculty: "Mrs. Swetha" },
+          lunch: { type: "lunch", label: "LUNCH" },
+          p6: { subject: "FOT-1", faculty: "Ms. Sunaina" },
+          p7: { subject: "LIBRARY", faculty: "Library Hour" }
+        }
+      },
+      {
+        day: "WEDNESDAY",
+        slots: {
+          p1: { subject: "FOT-1", faculty: "Mrs. Madhumitha" },
+          p2: { subject: "ANATOMY", faculty: "Mr. Arun Raj" },
+          p3: { subject: "FOT-1", faculty: "Ms. Navashree" },
+          p4: { subject: "FOT-1", faculty: "Mr. Revanth" },
+          lunch: { type: "lunch", label: "LUNCH" },
+          p6: { subject: "LAB", faculty: "Laboratory Session" },
+          p7: { subject: "EVS", faculty: "Ms. Sunaina" }
+        }
+      },
+      {
+        day: "THURSDAY",
+        slots: {
+          p1: { subject: "PHYSIOLOGY", faculty: "Mrs. Swetha" },
+          p2: { subject: "PHYSIOLOGY", faculty: "Mrs. Swetha" },
+          p3: { subject: "BIO-CHEMISTRY", faculty: "Mr. Bharath" },
+          p4: { subject: "PHYSIOLOGY", faculty: "Handwritten correction (replaces FOT-1 / Mr. Revanth)", revised: true },
+          lunch: { type: "lunch", label: "LUNCH" },
+          p6: { subject: "Clinical Demonstration", faculty: "Practical / Clinical Session" },
+          p7: { subject: "FOT-1", faculty: "Ms. Sunaina" }
+        }
+      },
+      {
+        day: "FRIDAY",
+        slots: {
+          p1: { subject: "FOT-1", faculty: "Mrs. Madhumitha" },
+          p2: { subject: "ANATOMY", faculty: "Mr. Arun Raj" },
+          p3: { subject: "EVS", faculty: "Ms. Navashree" },
+          p4: { subject: "FOT-1", faculty: "Mr. Revanth" },
+          lunch: { type: "lunch", label: "LUNCH" },
+          p6: { subject: "FOT-1", faculty: "Ms. Sunaina" },
+          p7: { subject: "LIBRARY", faculty: "Library Hour" }
+        }
+      },
+      {
+        day: "SATURDAY",
+        slots: {
+          p1: { subject: "ACTIVITY ANALYSIS", faculty: "Practical / Skill Session" },
+          p2: { subject: "CLINICAL DEMONSTRATION", faculty: "Practical / Clinical Session" },
+          p3: { subject: "EVS", faculty: "Mr. Revanth" },
+          p4: { subject: "FOT-1", faculty: "Classroom Session" },
+          lunch: { type: "lunch", label: "LUNCH" },
+          p6: { type: "empty", label: "—" },
+          p7: { type: "empty", label: "—" }
+        }
+      }
+    ];
+
+    let state = {
+      users: {},
+      meta: {
+        banner: "Welcome to OT Connect — Live Classroom Hub!",
+        trivia: "Occupational therapy focuses on enabling meaningful daily activities across the lifespan."
+      },
+      posts: {},
+      chats: { general: {}, doubts: {} },
+      attendance: {},
+      assignments: {},
+      assignmentEditors: {},
+      passwordLogs: {}
+    };
+
+    let currentUser = null;
+    let activeTab = "feed";
+    let activeCourseMode = "studies"; // "studies", "timetable", or "assignments"
+    let activeCourseSubject = "anatomy";
+    let activeTimetableDay = "ALL";
+    let readReceipts = {};
+    let readReceiptRef = null;
+    let profilePwVisible = false;
+
+    async function hashPassword(userId, rawPassword) {
+      const normalized = `${String(userId).trim().toLowerCase()}::${String(rawPassword)}`;
+      if (window.crypto && window.crypto.subtle && typeof TextEncoder !== "undefined") {
+        const encoded = new TextEncoder().encode(normalized);
+        const hashBuffer = await window.crypto.subtle.digest("SHA-256", encoded);
+        return Array.from(new Uint8Array(hashBuffer))
+          .map(b => b.toString(16).padStart(2, "0"))
+          .join("");
+      }
+      let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+      for (let i = 0; i < normalized.length; i++) {
+        const ch = normalized.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+    }
+
+    async function verifyUserPassword(userObj, inputPassword) {
+      if (!userObj || !inputPassword) return false;
+      if (userObj.passwordHash) {
+        const candidateHash = await hashPassword(userObj.id, inputPassword);
+        return candidateHash === userObj.passwordHash;
+      }
+      if (typeof userObj.password === "string") {
+        return userObj.password === inputPassword;
+      }
+      return false;
+    }
+
+    function saveSessionPlainPassword(userId, rawPassword) {
+      try {
+        sessionStorage.setItem(STORAGE_SESSION_PW_PREFIX + userId, rawPassword);
+      } catch (e) {}
+    }
+
+    function getSessionPlainPassword(userId) {
+      try {
+        return sessionStorage.getItem(STORAGE_SESSION_PW_PREFIX + userId) || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function clearSessionPlainPassword(userId) {
+      try {
+        if (userId) sessionStorage.removeItem(STORAGE_SESSION_PW_PREFIX + userId);
+      } catch (e) {}
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      if (inp.type === "password") {
+        inp.type = "text";
+        if (btn) btn.textContent = "Hide";
+      } else {
+        inp.type = "password";
+        if (btn) btn.textContent = "Show";
+      }
+    }
+
+    function getSavedLoginId() {
+      try {
+        return localStorage.getItem(STORAGE_USER_KEY) || sessionStorage.getItem(STORAGE_USER_KEY) || null;
+      } catch (e) {
+        return sessionStorage.getItem(STORAGE_USER_KEY) || null;
+      }
+    }
+
+    function saveLoginId(id, persistOnDevice) {
+      try {
+        sessionStorage.setItem(STORAGE_USER_KEY, id);
+        if (persistOnDevice) {
+          localStorage.setItem(STORAGE_USER_KEY, id);
+        } else {
+          localStorage.removeItem(STORAGE_USER_KEY);
+        }
+      } catch (e) {
+        sessionStorage.setItem(STORAGE_USER_KEY, id);
+      }
+    }
+
+    function clearSavedLoginId() {
+      try { localStorage.removeItem(STORAGE_USER_KEY); } catch (e) {}
+      try { sessionStorage.removeItem(STORAGE_USER_KEY); } catch (e) {}
+    }
+
+    function loadLocalReadReceipts(userId) {
+      try {
+        const raw = localStorage.getItem(STORAGE_READ_PREFIX + userId);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveLocalReadReceipts(userId, map) {
+      try {
+        localStorage.setItem(STORAGE_READ_PREFIX + userId, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function attachReadReceiptsListener(userId) {
+      if (readReceiptRef) {
+        readReceiptRef.off();
+      }
+      readReceipts = loadLocalReadReceipts(userId);
+      readReceiptRef = db.ref("ot_connect/read_receipts/" + userId);
+      readReceiptRef.on("value", (snap) => {
+        const remote = snap.val() || {};
+        readReceipts = { ...readReceipts, ...remote };
+        saveLocalReadReceipts(userId, readReceipts);
+        refreshUnreadNotifications();
+      });
+    }
+
+    function markChatPathAsRead(chatPath, customTimestamp) {
+      if (!currentUser || !chatPath) return;
+      const msgs = (state.chats && state.chats[chatPath]) ? Object.values(state.chats[chatPath]) : [];
+      const latestMsgTs = msgs.reduce((max, m) => Math.max(max, Number(m.timestamp) || 0), 0);
+      const targetTs = Math.max(Date.now(), latestMsgTs, Number(customTimestamp) || 0);
+
+      if ((readReceipts[chatPath] || 0) >= targetTs && latestMsgTs <= (readReceipts[chatPath] || 0)) {
+        return;
+      }
+
+      readReceipts[chatPath] = targetTs;
+      saveLocalReadReceipts(currentUser.id, readReceipts);
+      db.ref(`ot_connect/read_receipts/${currentUser.id}/${chatPath}`).set(targetTs);
+      refreshUnreadNotifications();
+    }
+
+    function getUnreadSummary() {
+      if (!currentUser || !state.chats) {
+        return { total: 0, threads: [] };
+      }
+
+      const threads = [];
+      let total = 0;
+
+      Object.entries(state.chats).forEach(([chatPath, msgMap]) => {
+        if (!msgMap || typeof msgMap !== "object") return;
+
+        let isPrivate = false;
+        let otherUserId = null;
+
+        if (chatPath.startsWith("private_")) {
+          const rawPair = chatPath.slice("private_".length);
+          const participants = rawPair.split("__");
+          if (!participants.includes(currentUser.id)) return;
+          isPrivate = true;
+          otherUserId = participants.find(id => id !== currentUser.id) || participants[0];
+        } else if (chatPath !== "general" && chatPath !== "doubts") {
+          return;
+        }
+
+        const lastRead = Number(readReceipts[chatPath]) || 0;
+        const unreadMsgs = Object.values(msgMap)
+          .filter(m => m && m.senderId !== currentUser.id && (Number(m.timestamp) || 0) > lastRead)
+          .sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0));
+
+        if (unreadMsgs.length > 0) {
+          const latest = unreadMsgs[unreadMsgs.length - 1];
+          const otherUser = otherUserId && state.users[otherUserId];
+          let title = "";
+          let icon = "💬";
+
+          if (isPrivate) {
+            icon = "🔒";
+            title = otherUser ? otherUser.name : (latest.senderName || otherUserId || "Private Chat");
+          } else if (chatPath === "doubts") {
+            icon = "❓";
+            title = "Study & Exam Doubts";
+          } else {
+            icon = "🌐";
+            title = "All Class Chat";
+          }
+
+          const previewPrefix = !isPrivate && latest.senderName ? `${latest.senderName}: ` : "";
+          threads.push({
+            chatPath,
+            isPrivate,
+            otherUserId,
+            icon,
+            title,
+            count: unreadMsgs.length,
+            latestTimestamp: Number(latest.timestamp) || 0,
+            preview: previewPrefix + (latest.text || "New message")
+          });
+          total += unreadMsgs.length;
+        }
+      });
+
+      threads.sort((a, b) => b.latestTimestamp - a.latestTimestamp);
+      return { total, threads };
+    }
+
+    function refreshUnreadNotifications() {
+      if (!currentUser) return;
+      const { total, threads } = getUnreadSummary();
+
+      const headerBtn = document.getElementById("headerChatBtn");
+      const headerBadge = document.getElementById("headerChatBadge");
+
+      if (total > 0) {
+        headerBtn.classList.add("has-unread");
+        headerBadge.textContent = total > 99 ? "99+" : total;
+        headerBadge.classList.remove("hidden");
+      } else {
+        headerBtn.classList.remove("has-unread");
+        headerBadge.classList.add("hidden");
+      }
+
+      const feedAlert = document.getElementById("feedMessengerAlert");
+      if (feedAlert) {
+        if (total === 0) {
+          feedAlert.classList.add("hidden");
+          feedAlert.innerHTML = "";
+        } else {
+          feedAlert.classList.remove("hidden");
+          feedAlert.innerHTML = `
+            <div class="feed-alert-header">
+              <div class="feed-alert-title-wrap">
+                <div class="feed-alert-pulse-icon" aria-hidden="true">
+                  <span>💬</span>
+                  <span class="corner-dot"></span>
+                </div>
+                <div>
+                  <div class="feed-alert-title">
+                    You have ${total} new message${total === 1 ? "" : "s"}
+                  </div>
+                  <div class="feed-alert-sub">Tap a conversation below to jump straight to Messenger</div>
+                </div>
+              </div>
+              <button class="sm" onclick="openPrimaryUnreadChat()">Open Messenger →</button>
+            </div>
+            <div class="feed-alert-sources">
+              ${threads.map(t => `
+                <button type="button" class="feed-source-chip" onclick="openChatTarget('${escapeHtml(t.chatPath)}')">
+                  <span class="notif-dot"></span>
+                  <div class="chip-sender-info">
+                    <span class="chip-sender-name">
+                      <span>${t.icon} ${escapeHtml(t.title)}</span>
+                      <span class="notif-count-badge">${t.count}</span>
+                    </span>
+                    <span class="chip-sender-preview">${escapeHtml(t.preview)}</span>
+                  </div>
+                </button>
+              `).join("")}
+            </div>
+          `;
+        }
+      }
+
+      populatePrivateRecipients();
+    }
+
+    function openPrimaryUnreadChat() {
+      const { threads } = getUnreadSummary();
+      if (threads.length > 0) {
+        openChatTarget(threads[0].chatPath);
+      } else {
+        switchTab("chat");
+      }
+    }
+
+    function openChatTarget(chatPath) {
+      switchTab("chat");
+      const channelSel = document.getElementById("chatChannel");
+      const recipientSel = document.getElementById("privateRecipient");
+
+      if (chatPath && chatPath.startsWith("private_")) {
+        const rawPair = chatPath.slice("private_".length);
+        const participants = rawPair.split("__");
+        const otherId = participants.find(id => id !== currentUser.id) || participants[0];
+        channelSel.value = "private";
+        populatePrivateRecipients();
+        recipientSel.classList.remove("hidden");
+        if (otherId) {
+          recipientSel.value = otherId;
+        }
+        document.getElementById("chatSubtitle").textContent = "Private 1-on-1 conversation";
+      } else {
+        channelSel.value = chatPath === "doubts" ? "doubts" : "general";
+        recipientSel.classList.add("hidden");
+        document.getElementById("chatSubtitle").textContent =
+          channelSel.value === "doubts" ? "Study & exam doubts room" : "Whole-class live chat";
+      }
+
+      renderChat();
+      markChatPathAsRead(chatPath);
+      const chatInput = document.getElementById("chatInput");
+      if (chatInput) chatInput.focus();
+    }
+
+    // Course dropdown menu controls
+    function closeCourseMenu() {
+      const dd = document.getElementById("courseDropdown");
+      if (dd) dd.classList.add("hidden");
+    }
+
+    function toggleCourseMenu(e, source) {
+      if (e) e.stopPropagation();
+      const navDropdown = document.getElementById("navDropdown");
+      if (navDropdown) navDropdown.classList.add("hidden");
+
+      const dd = document.getElementById("courseDropdown");
+      if (!dd) return;
+
+      const isOpening = dd.classList.contains("hidden");
+      dd.classList.toggle("hidden", !isOpening);
+      if (!isOpening) return;
+
+      const anchor = e && e.currentTarget ? e.currentTarget.getBoundingClientRect() : null;
+      if (anchor) {
+        const ddWidth = Math.min(230, window.innerWidth - 24);
+        dd.style.width = ddWidth + "px";
+        if (source === "mobile") {
+          const left = Math.max(12, Math.min(window.innerWidth - ddWidth - 12, anchor.left + anchor.width / 2 - ddWidth / 2));
+          dd.style.left = left + "px";
+          dd.style.top = "auto";
+          dd.style.bottom = (window.innerHeight - anchor.top + 8) + "px";
+        } else {
+          const left = Math.max(12, Math.min(window.innerWidth - ddWidth - 12, anchor.left));
+          dd.style.left = left + "px";
+          dd.style.bottom = "auto";
+          dd.style.top = (anchor.bottom + 8) + "px";
+        }
+      }
+      syncCourseMenuActiveStates();
+    }
+
+    function syncCourseMenuActiveStates() {
+      const studiesItem = document.getElementById("courseSubStudies");
+      const timetableItem = document.getElementById("courseSubTimetable");
+      const assignmentsItem = document.getElementById("courseSubAssignments");
+      if (studiesItem) studiesItem.classList.toggle("active", activeCourseMode === "studies");
+      if (timetableItem) timetableItem.classList.toggle("active", activeCourseMode === "timetable");
+      if (assignmentsItem) assignmentsItem.classList.toggle("active", activeCourseMode === "assignments");
+
+      const pillStudies = document.getElementById("coursePillStudies");
+      const pillTimetable = document.getElementById("coursePillTimetable");
+      const pillAssignments = document.getElementById("coursePillAssignments");
+      if (pillStudies) pillStudies.classList.toggle("active", activeCourseMode === "studies");
+      if (pillTimetable) pillTimetable.classList.toggle("active", activeCourseMode === "timetable");
+      if (pillAssignments) pillAssignments.classList.toggle("active", activeCourseMode === "assignments");
+    }
+
+    function openCourseSubSection(mode) {
+      if (mode === "timetable") activeCourseMode = "timetable";
+      else if (mode === "assignments") activeCourseMode = "assignments";
+      else activeCourseMode = "studies";
+      closeCourseMenu();
+      switchTab("course");
+    }
+
+    function renderCourseSectionView() {
+      const studiesView = document.getElementById("courseStudiesView");
+      const timetableView = document.getElementById("courseTimetableView");
+      const assignmentsView = document.getElementById("courseAssignmentsView");
+      syncCourseMenuActiveStates();
+
+      if (studiesView) studiesView.classList.add("hidden");
+      if (timetableView) timetableView.classList.add("hidden");
+      if (assignmentsView) assignmentsView.classList.add("hidden");
+
+      if (activeCourseMode === "timetable") {
+        if (timetableView) timetableView.classList.remove("hidden");
+        renderTimetableView();
+        document.getElementById("activeSectionLabel").textContent = "🗓️ Class Timetable";
+      } else if (activeCourseMode === "assignments") {
+        if (assignmentsView) assignmentsView.classList.remove("hidden");
+        renderAssignmentsView();
+        document.getElementById("activeSectionLabel").textContent = "➕ Assignments";
+      } else {
+        if (studiesView) studiesView.classList.remove("hidden");
+        renderCourseSubject(activeCourseSubject);
+        document.getElementById("activeSectionLabel").textContent = "📖 Course · Studies";
+      }
+    }
+
+    // ASSIGNMENTS LOGIC & PERMISSIONS
+    function canCurrentUserPostAssignments() {
+      if (!currentUser) return false;
+      if (currentUser.role === "admin") return true;
+      if (currentUser.role === "student" && state.assignmentEditors && state.assignmentEditors[currentUser.id]) {
+        return true;
+      }
+      return false;
+    }
+
+    function toggleAssignmentComposer(forceState) {
+      if (!canCurrentUserPostAssignments()) return;
+      const box = document.getElementById("assignmentComposerBox");
+      if (!box) return;
+      const shouldOpen = typeof forceState === "boolean" ? forceState : box.classList.contains("hidden");
+      box.classList.toggle("hidden", !shouldOpen);
+      if (shouldOpen) {
+        const dueInput = document.getElementById("assignmentDueDateInput");
+        if (dueInput && !dueInput.value) {
+          dueInput.value = getTodayLocalDate();
+        }
+        const textInput = document.getElementById("assignmentTextInput");
+        if (textInput) textInput.focus();
+      }
+    }
+
+    function publishAssignment() {
+      if (!canCurrentUserPostAssignments()) {
+        return alert("Only the Admin or Admin-selected students can post assignments.");
+      }
+      const text = document.getElementById("assignmentTextInput").value.trim();
+      const dueDate = document.getElementById("assignmentDueDateInput").value;
+
+      if (!text) return alert("Please type the assignment details.");
+      if (!dueDate) return alert("Please select a due date for the assignment.");
+
+      const ref = db.ref("ot_connect/assignments").push();
+      ref.set({
+        id: ref.key,
+        text,
+        dueDate,
+        postedById: currentUser.id,
+        postedByName: currentUser.name,
+        postedByRole: currentUser.role,
+        timestamp: Date.now()
+      }).then(() => {
+        document.getElementById("assignmentTextInput").value = "";
+        document.getElementById("assignmentDueDateInput").value = "";
+        toggleAssignmentComposer(false);
+      });
+    }
+
+    function deleteAssignment(assignmentId) {
+      if (!currentUser || !assignmentId) return;
+      const item = state.assignments && state.assignments[assignmentId];
+      const canDelete = currentUser.role === "admin" || (item && item.postedById === currentUser.id && canCurrentUserPostAssignments());
+      if (!canDelete) return;
+      if (confirm("Delete this assignment for everyone?")) {
+        db.ref("ot_connect/assignments/" + assignmentId).remove();
+      }
+    }
+
+    function renderAssignmentsView() {
+      const postBtn = document.getElementById("postAssignmentRectBtn");
+      const composerBox = document.getElementById("assignmentComposerBox");
+      const listContainer = document.getElementById("assignmentsListContainer");
+      if (!listContainer) return;
+
+      const canPost = canCurrentUserPostAssignments();
+      if (postBtn) {
+        postBtn.classList.toggle("hidden", !canPost);
+      }
+      if (!canPost && composerBox) {
+        composerBox.classList.add("hidden");
+      }
+
+      const items = Object.values(state.assignments || {})
+        .filter(a => a && a.text)
+        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+      if (!items.length) {
+        listContainer.innerHTML = `
+          <div class="assignment-empty-state">
+            <div style="font-size:1.75rem;margin-bottom:8px;">📋</div>
+            <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">No assignments posted yet</div>
+            <div style="font-size:0.84rem;color:var(--text-secondary);">
+              ${canPost
+                ? "Click the red <strong>+ Post an Assignment</strong> button above to post an assignment with a due date."
+                : "Assignments posted by the Admin or authorized students will appear here."}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const todayStr = getTodayLocalDate();
+      listContainer.innerHTML = items.map(a => {
+        const isOverdue = a.dueDate && a.dueDate < todayStr;
+        const isDueToday = a.dueDate && a.dueDate === todayStr;
+        const pillClass = isDueToday ? "due-today" : (isOverdue ? "" : "upcoming");
+        const cardClass = isOverdue ? "overdue" : "upcoming";
+        const statusText = isDueToday ? "Due Today" : (isOverdue ? "Past Due" : "Due Date");
+        const canDelete = currentUser && (currentUser.role === "admin" || (a.postedById === currentUser.id && canPost));
+
+        return `
+          <div class="assignment-card ${cardClass}">
+            <div class="assignment-card-header">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="due-date-pill ${pillClass}">
+                  📅 ${statusText}: ${escapeHtml(formatReadableDate(a.dueDate))}
+                </span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:0.78rem;color:var(--text-secondary);">Posted ${formatTime(a.timestamp)}</span>
+                ${canDelete ? `<button type="button" class="danger sm" onclick="deleteAssignment('${escapeHtml(a.id)}')">Delete</button>` : ""}
+              </div>
+            </div>
+            <div class="assignment-body-text">${escapeHtml(a.text)}</div>
+            <div style="font-size:0.79rem;color:var(--text-secondary);">
+              Posted by <strong>${escapeHtml(a.postedByName || "Admin")}</strong>
+              <span class="role-badge ${escapeHtml(a.postedByRole || "admin")}" style="margin-left:5px;">${escapeHtml(a.postedByRole || "admin")}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleStudentAssignmentPermission(studentId, isAllowed) {
+      if (!currentUser || currentUser.role !== "admin" || !studentId) return;
+      const ref = db.ref("ot_connect/assignment_editors/" + studentId);
+      if (isAllowed) {
+        ref.set(true);
+      } else {
+        ref.remove();
+      }
+    }
+
+    function renderAdminAssignmentPermissions() {
+      const container = document.getElementById("adminAssignmentPermissionsList");
+      if (!container) return;
+
+      const students = Object.values(state.users || {})
+        .filter(u => u && u.role === "student")
+        .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+
+      if (!students.length) {
+        container.innerHTML = `<div style="font-size:0.85rem;color:var(--text-secondary);">No student accounts registered yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="perm-student-grid">
+          ${students.map(stu => {
+            const allowed = Boolean(state.assignmentEditors && state.assignmentEditors[stu.id]);
+            return `
+              <label class="perm-student-item ${allowed ? "allowed" : ""}">
+                <div>
+                  <div style="font-weight:700;font-size:0.88rem;color:var(--text-primary);">${escapeHtml(stu.name)}</div>
+                  <div style="font-size:0.75rem;color:var(--text-secondary);"><code>${escapeHtml(stu.id)}</code> · ${allowed ? "Can post assignments" : "View only"}</div>
+                </div>
+                <input
+                  type="checkbox"
+                  ${allowed ? "checked" : ""}
+                  onchange="toggleStudentAssignmentPermission('${escapeHtml(stu.id)}', this.checked)"
+                />
+              </label>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    document.addEventListener("click", (e) => {
+      const dropdown = document.getElementById("navDropdown");
+      const toggleBtn = document.getElementById("menuToggleBtn");
+      if (dropdown && !dropdown.classList.contains("hidden")) {
+        if (!dropdown.contains(e.target) && (!toggleBtn || !toggleBtn.contains(e.target))) {
+          dropdown.classList.add("hidden");
+        }
+      }
+
+      const courseDd = document.getElementById("courseDropdown");
+      const deskCourseBtn = document.getElementById("deskTabCourse");
+      const mobCourseBtn = document.getElementById("mobTabCourse");
+      if (courseDd && !courseDd.classList.contains("hidden")) {
+        const clickedCourseBtn =
+          (deskCourseBtn && deskCourseBtn.contains(e.target)) ||
+          (mobCourseBtn && mobCourseBtn.contains(e.target));
+        if (!courseDd.contains(e.target) && !clickedCourseBtn) {
+          courseDd.classList.add("hidden");
+        }
+      }
+    });
+
+    function toggleNavMenu(e) {
+      if (e) e.stopPropagation();
+      closeCourseMenu();
+      const dropdown = document.getElementById("navDropdown");
+      dropdown.classList.toggle("hidden");
+    }
+
+    function selectMenuTab(tab) {
+      switchTab(tab);
+      document.getElementById("navDropdown").classList.add("hidden");
+    }
+
+    db.ref(".info/connected").on("value", (snap) => {
+      const badge = document.getElementById("connStatus");
+      const text = document.getElementById("connText");
+      if (snap.val() === true) {
+        badge.classList.remove("offline");
+        text.textContent = "Live Cloud Sync";
+      } else {
+        badge.classList.add("offline");
+        text.textContent = "Offline / Reconnecting";
+      }
+    });
+
+    db.ref("ot_connect/users").on("value", (snap) => {
+      state.users = snap.val() || {};
+      document.getElementById("authNotice").classList.add("hidden");
+
+      const hasAdmin = Object.values(state.users).some(u => u.role === "admin");
+      const firstTimeBox = document.getElementById("firstTimeAdminBox");
+      if (!hasAdmin) {
+        firstTimeBox.classList.remove("hidden");
+      } else {
+        firstTimeBox.classList.add("hidden");
+        document.getElementById("adminSetupForm").classList.add("hidden");
+        document.getElementById("loginForm").classList.remove("hidden");
+      }
+
+      const savedId = getSavedLoginId();
+      if (savedId && state.users[savedId] && !currentUser) {
+        currentUser = state.users[savedId];
+        enterHub();
+      } else if (currentUser && state.users[currentUser.id]) {
+        currentUser = state.users[currentUser.id];
+        if (activeTab === "profile") renderProfileSection();
+      } else if (currentUser && !state.users[currentUser.id]) {
+        logout();
+      }
+
+      populatePrivateRecipients();
+      refreshUnreadNotifications();
+      renderUsersList();
+      renderAdminAssignmentPermissions();
+      renderAttendanceSection();
+    }, (err) => {
+      document.getElementById("authNotice").classList.add("hidden");
+      showAuthError("Database connection blocked: " + err.message + ". Make sure Realtime Database is in Test Mode.");
+    });
+
+    db.ref("ot_connect/meta").on("value", (snap) => {
+      if (snap.val()) {
+        state.meta = { ...state.meta, ...snap.val() };
+      }
+      document.getElementById("bannerDisplay").textContent = state.meta.banner;
+      const bIn = document.getElementById("adminBannerInput");
+      if (bIn && document.activeElement !== bIn) bIn.value = state.meta.banner;
+    });
+
+    db.ref("ot_connect/posts").on("value", (snap) => {
+      state.posts = snap.val() || {};
+      renderFeed();
+    });
+
+    db.ref("ot_connect/chats").on("value", (snap) => {
+      state.chats = snap.val() || { general: {}, doubts: {} };
+      if (currentUser && activeTab === "chat") {
+        const activePath = getActiveChatPath();
+        if (activePath) {
+          markChatPathAsRead(activePath);
+        }
+      }
+      refreshUnreadNotifications();
+      renderChat();
+    });
+
+    db.ref("ot_connect/attendance").on("value", (snap) => {
+      state.attendance = snap.val() || {};
+      renderAttendanceSection();
+    });
+
+    db.ref("ot_connect/assignments").on("value", (snap) => {
+      state.assignments = snap.val() || {};
+      if (activeTab === "course" && activeCourseMode === "assignments") {
+        renderAssignmentsView();
+      }
+    });
+
+    db.ref("ot_connect/assignment_editors").on("value", (snap) => {
+      state.assignmentEditors = snap.val() || {};
+      renderAdminAssignmentPermissions();
+      if (activeTab === "course" && activeCourseMode === "assignments") {
+        renderAssignmentsView();
+      }
+    });
+
+    db.ref("ot_connect/password_logs").on("value", (snap) => {
+      state.passwordLogs = snap.val() || {};
+      renderAdminPasswordLogs();
+    });
+
+    function showAuthError(msg) {
+      const el = document.getElementById("authError");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+    function clearAuthError() {
+      document.getElementById("authError").classList.add("hidden");
+    }
+
+    function showAdminSetup() {
+      clearAuthError();
+      document.getElementById("adminSetupForm").classList.remove("hidden");
+      document.getElementById("loginForm").classList.add("hidden");
+    }
+    function hideAdminSetup() {
+      clearAuthError();
+      document.getElementById("adminSetupForm").classList.add("hidden");
+      document.getElementById("loginForm").classList.remove("hidden");
+    }
+
+    function createInitialAdmin() {
+      clearAuthError();
+      const name = document.getElementById("setupAdminName").value.trim();
+      const id = document.getElementById("setupAdminId").value.trim().toLowerCase();
+      const password = document.getElementById("setupAdminPass").value;
+      const persistOnDevice = document.getElementById("setupRememberDevice").checked;
+      if (!name || !id || !password) return showAuthError("Please fill in Name, Admin User ID, and Password.");
+      if (!/^[a-z0-9._-]+$/.test(id)) return showAuthError("User ID can only use letters, numbers, dots, underscores, or hyphens.");
+
+      const adminObj = { id, name, password, role: "admin", createdAt: Date.now() };
+      db.ref("ot_connect/users/" + id).set(adminObj).then(() => {
+        currentUser = adminObj;
+        saveSessionPlainPassword(id, password);
+        saveLoginId(id, persistOnDevice);
+        enterHub();
+      }).catch(e => showAuthError(e.message));
+    }
+
+    async function login() {
+      clearAuthError();
+      const id = document.getElementById("loginUserId").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+      const persistOnDevice = document.getElementById("rememberDevice").checked;
+      if (!id || !password) return showAuthError("Enter both User ID and Password.");
+      const user = state.users[id];
+      if (!user) {
+        return showAuthError("Invalid User ID or Password.");
+      }
+      const isValid = await verifyUserPassword(user, password);
+      if (!isValid) {
+        return showAuthError("Invalid User ID or Password.");
+      }
+      currentUser = user;
+      saveSessionPlainPassword(id, password);
+      saveLoginId(id, persistOnDevice);
+      enterHub();
+    }
+
+    function logout() {
+      if (readReceiptRef) {
+        readReceiptRef.off();
+        readReceiptRef = null;
+      }
+      if (currentUser) {
+        clearSessionPlainPassword(currentUser.id);
+      }
+      currentUser = null;
+      readReceipts = {};
+      profilePwVisible = false;
+      closeCourseMenu();
+      clearSavedLoginId();
+      document.getElementById("navDropdown").classList.add("hidden");
+      document.getElementById("hubView").classList.add("hidden");
+      document.getElementById("headerUser").classList.add("hidden");
+      document.getElementById("mobileBottomNav").classList.add("hidden");
+      document.getElementById("authView").classList.remove("hidden");
+      document.getElementById("loginPassword").value = "";
+    }
+
+    function enterHub() {
+      document.getElementById("authView").classList.add("hidden");
+      document.getElementById("hubView").classList.remove("hidden");
+      document.getElementById("headerUser").classList.remove("hidden");
+      document.getElementById("mobileBottomNav").classList.remove("hidden");
+      document.getElementById("menuUserName").textContent = currentUser.name;
+      document.getElementById("menuUserRole").textContent = `Role: ${currentUser.role.toUpperCase()}`;
+
+      if (currentUser.role === "admin") {
+        document.getElementById("mobTabAdmin").classList.remove("hidden");
+        document.getElementById("deskTabAdmin").classList.remove("hidden");
+        document.getElementById("clearChatBtn").classList.remove("hidden");
+      } else {
+        document.getElementById("mobTabAdmin").classList.add("hidden");
+        document.getElementById("deskTabAdmin").classList.add("hidden");
+        document.getElementById("clearChatBtn").classList.add("hidden");
+      }
+
+      const todayStr = getTodayLocalDate();
+      const dateInput = document.getElementById("attendanceDate");
+      if (dateInput && !dateInput.value) {
+        dateInput.value = todayStr;
+      }
+      const monthInput = document.getElementById("attendanceMonthFilter");
+      if (monthInput && !monthInput.value) {
+        monthInput.value = todayStr.slice(0, 7);
+      }
+
+      attachReadReceiptsListener(currentUser.id);
+      switchTab(activeTab || "feed");
+      populatePrivateRecipients();
+      refreshUnreadNotifications();
+      renderFeed();
+      renderChat();
+      renderCourseSectionView();
+      renderProfileSection();
+      renderUsersList();
+      renderAdminAssignmentPermissions();
+      renderAdminPasswordLogs();
+      renderAttendanceSection();
+    }
+
+    function switchTab(tab) {
+      closeCourseMenu();
+      if (tab === "admin" && (!currentUser || currentUser.role !== "admin")) {
+        tab = "feed";
+      }
+      activeTab = tab;
+
+      ["feed", "chat", "course", "attendance", "profile", "admin"].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        const sec = document.getElementById("section" + cap);
+        const menuBtn = document.getElementById("menu" + cap);
+        const mobBtn = document.getElementById("mobTab" + cap);
+        const deskBtn = document.getElementById("deskTab" + cap);
+        const isMatch = t === tab;
+
+        if (sec) {
+          sec.classList.toggle("hidden", !isMatch);
+          if (isMatch) {
+            sec.classList.remove("section-enter");
+            void sec.offsetWidth;
+            sec.classList.add("section-enter");
+          }
+        }
+        if (menuBtn) menuBtn.classList.toggle("active", isMatch);
+        if (mobBtn) mobBtn.classList.toggle("active", isMatch);
+        if (deskBtn) deskBtn.classList.toggle("active", isMatch);
+      });
+
+      const headerChatBtn = document.getElementById("headerChatBtn");
+      if (headerChatBtn) {
+        headerChatBtn.classList.toggle("active", tab === "chat");
+      }
+
+      const courseLabels = {
+        studies: "📖 Course · Studies",
+        timetable: "🗓️ Class Timetable",
+        assignments: "➕ Assignments"
+      };
+
+      const sectionNames = {
+        feed: "📰 Class Feed",
+        chat: "💬 Messenger",
+        course: courseLabels[activeCourseMode] || "📖 Course · Studies",
+        attendance: currentUser && currentUser.role === "teacher" ? "📋 Attendance" : "📋 My Attendance",
+        profile: "👤 My Profile",
+        admin: "⚙️ Admin Panel"
+      };
+      document.getElementById("activeSectionLabel").textContent = sectionNames[tab] || "📰 Class Feed";
+
+      if (tab === "chat") {
+        populatePrivateRecipients();
+        renderChat();
+        const activePath = getActiveChatPath();
+        if (activePath) markChatPathAsRead(activePath);
+      } else if (tab === "course") {
+        renderCourseSectionView();
+      } else if (tab === "attendance") {
+        renderAttendanceSection();
+      } else if (tab === "profile") {
+        profilePwVisible = false;
+        renderProfileSection();
+      } else if (tab === "feed") {
+        refreshUnreadNotifications();
+      } else if (tab === "admin") {
+        renderAdminAssignmentPermissions();
+        renderAdminPasswordLogs();
+      }
+    }
+
+    // PROFILE SECTION & SECURE HASHED PASSWORD CHANGE
+    function getProfileVisiblePassword() {
+      if (!currentUser) return null;
+      if (typeof currentUser.password === "string" && currentUser.password.length > 0) {
+        return currentUser.password;
+      }
+      return getSessionPlainPassword(currentUser.id);
+    }
+
+    function renderProfileSection() {
+      if (!currentUser) return;
+
+      const initials = (currentUser.name || currentUser.id || "OT")
+        .split(/\s+/)
+        .map(w => w[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2);
+
+      document.getElementById("profileAvatar").textContent = initials || "OT";
+      document.getElementById("profileHeroName").textContent = currentUser.name;
+
+      const roleBadge = document.getElementById("profileHeroRoleBadge");
+      roleBadge.textContent = currentUser.role.toUpperCase();
+      roleBadge.className = `role-badge ${currentUser.role}`;
+
+      const secTag = document.getElementById("profilePasswordSecurityTag");
+      if (currentUser.passwordUpdatedAt) {
+        secTag.textContent = `🔒 Password updated ${formatTime(currentUser.passwordUpdatedAt)} (SHA-256 protected)`;
+      } else {
+        secTag.textContent = "Standard login credentials active";
+      }
+
+      document.getElementById("profileFieldName").textContent = currentUser.name;
+      document.getElementById("profileFieldId").textContent = currentUser.id;
+
+      const pwDisplay = document.getElementById("profilePasswordDisplay");
+      const toggleBtn = document.getElementById("profileTogglePwBtn");
+      const knownPlain = getProfileVisiblePassword();
+
+      if (knownPlain) {
+        toggleBtn.classList.remove("hidden");
+        toggleBtn.textContent = profilePwVisible ? "Hide" : "Show";
+        pwDisplay.textContent = profilePwVisible ? knownPlain : "•".repeat(Math.max(8, knownPlain.length));
+      } else {
+        toggleBtn.classList.add("hidden");
+        pwDisplay.innerHTML = `<span style="color:#6ee7b7;font-family:inherit;font-size:0.86rem;">•••••••• (Encrypted &amp; Hidden)</span>`;
+      }
+
+      const changeCard = document.getElementById("profileChangePasswordCard");
+      if (currentUser.role === "student" || currentUser.role === "teacher") {
+        changeCard.classList.remove("hidden");
+      } else {
+        changeCard.classList.add("hidden");
+      }
+    }
+
+    function toggleProfilePasswordDisplay() {
+      profilePwVisible = !profilePwVisible;
+      renderProfileSection();
+    }
+
+    function showProfilePwFeedback(msg, isError) {
+      const box = document.getElementById("profilePwFeedback");
+      box.textContent = msg;
+      box.className = isError ? "error-msg" : "success-msg";
+      box.classList.remove("hidden");
+    }
+
+    async function changeUserPassword() {
+      if (!currentUser) return;
+      const box = document.getElementById("profilePwFeedback");
+      box.classList.add("hidden");
+
+      const currentPass = document.getElementById("profileCurrentPass").value;
+      const newPass = document.getElementById("profileNewPass").value;
+      const confirmPass = document.getElementById("profileConfirmPass").value;
+
+      if (!currentPass || !newPass || !confirmPass) {
+        return showProfilePwFeedback("Please fill in your current password, new password, and confirmation.", true);
+      }
+
+      const validCurrent = await verifyUserPassword(currentUser, currentPass);
+      if (!validCurrent) {
+        return showProfilePwFeedback("Current password is incorrect.", true);
+      }
+
+      if (newPass.length < 4) {
+        return showProfilePwFeedback("New password must be at least 4 characters long.", true);
+      }
+
+      if (newPass !== confirmPass) {
+        return showProfilePwFeedback("New password and confirmation do not match.", true);
+      }
+
+      if (newPass === currentPass) {
+        return showProfilePwFeedback("Please choose a new password different from your current password.", true);
+      }
+
+      try {
+        const hashedNewPassword = await hashPassword(currentUser.id, newPass);
+        const now = Date.now();
+
+        await db.ref("ot_connect/users/" + currentUser.id).update({
+          password: null,
+          passwordHash: hashedNewPassword,
+          passwordUpdatedAt: now
+        });
+
+        await db.ref("ot_connect/password_logs").push({
+          userId: currentUser.id,
+          userName: currentUser.name,
+          userRole: currentUser.role,
+          changedAt: now,
+          acknowledged: false
+        });
+
+        saveSessionPlainPassword(currentUser.id, newPass);
+        currentUser = {
+          ...currentUser,
+          password: null,
+          passwordHash: hashedNewPassword,
+          passwordUpdatedAt: now
+        };
+
+        document.getElementById("profileCurrentPass").value = "";
+        document.getElementById("profileNewPass").value = "";
+        document.getElementById("profileConfirmPass").value = "";
+        profilePwVisible = false;
+        renderProfileSection();
+        showProfilePwFeedback("Password updated and encrypted! Admin has been notified of the change without seeing your new password.", false);
+      } catch (err) {
+        showProfilePwFeedback("Could not update password: " + err.message, true);
+      }
+    }
+
+    function renderAdminPasswordLogs() {
+      const card = document.getElementById("adminPasswordLogsCard");
+      const mobAdminDot = document.getElementById("mobAdminDot");
+      const deskAdminDot = document.getElementById("deskAdminDot");
+      if (!card) return;
+
+      const entries = Object.entries(state.passwordLogs || {})
+        .map(([key, val]) => ({ key, ...val }))
+        .sort((a, b) => (b.changedAt || 0) - (a.changedAt || 0));
+
+      const unacknowledged = entries.filter(e => !e.acknowledged);
+
+      if (currentUser && currentUser.role === "admin" && unacknowledged.length > 0) {
+        if (mobAdminDot) mobAdminDot.classList.remove("hidden");
+        if (deskAdminDot) deskAdminDot.classList.remove("hidden");
+      } else {
+        if (mobAdminDot) mobAdminDot.classList.add("hidden");
+        if (deskAdminDot) deskAdminDot.classList.add("hidden");
+      }
+
+      if (!currentUser || currentUser.role !== "admin" || entries.length === 0) {
+        card.classList.add("hidden");
+        card.innerHTML = "";
+        return;
+      }
+
+      card.classList.remove("hidden");
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+          <div>
+            <strong style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1rem;color:#ffffff;">
+              🔐 Password Change Notifications (${entries.length})
+            </strong>
+            <div style="font-size:0.8rem;color:#cbd5e1;margin-top:2px;">
+              Users who updated their password (new passwords are encrypted and hidden for privacy).
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${unacknowledged.length > 0 ? `<button class="secondary sm" onclick="acknowledgePasswordLogs()">Mark Read</button>` : ""}
+            <button class="danger sm" onclick="clearPasswordLogs()">Clear Log</button>
+          </div>
+        </div>
+        ${entries.map(item => `
+          <div class="security-log-item">
+            <div>
+              <strong>${escapeHtml(item.userName || item.userId)}</strong>
+              <span class="role-badge ${escapeHtml(item.userRole || "student")}" style="margin-left:6px;">${escapeHtml(item.userRole || "user")}</span>
+              <span style="color:var(--text-secondary);margin-left:6px;">(<code>${escapeHtml(item.userId)}</code>) changed their password</span>
+              ${!item.acknowledged ? `<span class="notif-count-badge" style="margin-left:6px;">NEW</span>` : ""}
+            </div>
+            <span style="font-size:0.78rem;color:var(--text-secondary);">${formatTime(item.changedAt)}</span>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    function acknowledgePasswordLogs() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const updates = {};
+      Object.entries(state.passwordLogs || {}).forEach(([key, val]) => {
+        if (val && !val.acknowledged) {
+          updates[`ot_connect/password_logs/${key}/acknowledged`] = true;
+        }
+      });
+      if (Object.keys(updates).length) {
+        db.ref().update(updates);
+      }
+    }
+
+    function clearPasswordLogs() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      if (confirm("Clear all password change notifications?")) {
+        db.ref("ot_connect/password_logs").remove();
+      }
+    }
+
+    function selectCourseSubject(subjectKey) {
+      if (!COURSE_SYLLABUS[subjectKey]) return;
+      activeCourseSubject = subjectKey;
+      Object.keys(COURSE_SYLLABUS).forEach(key => {
+        const btn = document.getElementById("courseTab_" + key);
+        if (btn) btn.classList.toggle("active", key === subjectKey);
+      });
+      renderCourseSubject(subjectKey);
+    }
+
+    function renderCourseSubject(subjectKey) {
+      const container = document.getElementById("courseSubjectContent");
+      const subj = COURSE_SYLLABUS[subjectKey] || COURSE_SYLLABUS.anatomy;
+      if (!container) return;
+
+      container.classList.remove("course-panel-anim");
+      void container.offsetWidth;
+      container.classList.add("course-panel-anim");
+
+      container.innerHTML = `
+        <div class="subject-overview-box">
+          <div style="font-size:1.06rem;font-weight:700;color:var(--text-primary);">${escapeHtml(subj.title)}</div>
+          <p style="font-size:0.86rem;color:#cbd5e1;margin-top:6px;line-height:1.5;">${escapeHtml(subj.summary)}</p>
+          <div class="subject-meta-row">
+            <span class="course-chip">${escapeHtml(subj.framework)}</span>
+            <span class="course-chip emerald">University Exam Subject</span>
+          </div>
+        </div>
+
+        ${subj.topics.map(topic => `
+          <div class="topic-card">
+            <div class="topic-title">
+              <span>${escapeHtml(topic.name)}</span>
+            </div>
+            <div class="topic-grid">
+              <div class="study-block">
+                <div class="study-block-title">Syllabus &amp; What to Study</div>
+                <ul class="study-list">
+                  ${topic.whatToStudy.map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+                </ul>
+              </div>
+              <div class="study-block how">
+                <div class="study-block-title">How to Study</div>
+                <ul class="study-list">
+                  ${topic.howToStudy.map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+                </ul>
+              </div>
+              <div class="study-block exam">
+                <div class="study-block-title">Exam Preparation Plan</div>
+                <ul class="study-list">
+                  ${topic.examPlan.map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+                </ul>
+              </div>
+            </div>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    // DIGITAL TIMETABLE RENDERING
+    function getTodayWeekdayName() {
+      const names = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+      return names[new Date().getDay()];
+    }
+
+    function selectTimetableDay(dayKey) {
+      activeTimetableDay = dayKey;
+      renderTimetableView();
+    }
+
+    function renderTimetableSlotCell(slot) {
+      if (!slot) {
+        return `<div class="tt-slot-empty">—</div>`;
+      }
+      if (slot.type === "lunch") {
+        return `<div class="tt-slot-lunch">🍽️ ${escapeHtml(slot.label || "LUNCH")}</div>`;
+      }
+      if (slot.type === "empty") {
+        return `<div class="tt-slot-empty">${escapeHtml(slot.label || "—")}</div>`;
+      }
+      return `
+        <div class="tt-slot-subject">${escapeHtml(slot.subject)}</div>
+        ${slot.faculty ? `<div class="tt-slot-faculty">${escapeHtml(slot.faculty)}</div>` : ""}
+        ${slot.revised ? `<span class="tt-slot-revised">Revised</span>` : ""}
+      `;
+    }
+
+    function renderTimetableView() {
+      const pillsEl = document.getElementById("timetableDayPills");
+      const bodyEl = document.getElementById("timetableDigitalBody");
+      if (!pillsEl || !bodyEl) return;
+
+      const todayName = getTodayWeekdayName();
+      const dayFilters = [
+        { key: "ALL", label: "All Days (Mon–Sat)" },
+        ...CLASS_TIMETABLE.map(d => ({
+          key: d.day,
+          label: d.day.charAt(0) + d.day.slice(1).toLowerCase() + (d.day === todayName ? " · Today" : "")
+        }))
+      ];
+
+      pillsEl.innerHTML = dayFilters.map(f => `
+        <button
+          type="button"
+          class="course-tab-btn ${activeTimetableDay === f.key ? "active" : ""}"
+          onclick="selectTimetableDay('${escapeHtml(f.key)}')"
+        >${escapeHtml(f.label)}</button>
+      `).join("");
+
+      const visibleDays = activeTimetableDay === "ALL"
+        ? CLASS_TIMETABLE
+        : CLASS_TIMETABLE.filter(d => d.day === activeTimetableDay);
+
+      const gridHtml = `
+        <div class="tt-grid-wrap">
+          <table class="tt-table">
+            <thead>
+              <tr>
+                <th>DAY</th>
+                ${TIMETABLE_PERIODS.map(p => `<th>${escapeHtml(p.label)}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>
+              ${visibleDays.map(row => {
+                const isToday = row.day === todayName;
+                return `
+                  <tr class="${isToday ? "tt-highlight-row" : ""}">
+                    <td class="tt-day-cell">${escapeHtml(row.day)}${isToday ? `<br><span style="font-size:0.68rem;font-weight:700;color:#67e8f9;">TODAY</span>` : ""}</td>
+                    ${TIMETABLE_PERIODS.map(p => {
+                      const slot = row.slots[p.key];
+                      const cls = slot && slot.type === "lunch" ? "tt-slot-lunch" : "";
+                      return `<td class="${cls}">${renderTimetableSlotCell(slot)}</td>`;
+                    }).join("")}
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      const cardsHtml = `
+        <div class="tt-day-cards">
+          ${visibleDays.map(row => {
+            const isToday = row.day === todayName;
+            return `
+              <div class="tt-day-card ${isToday ? "today" : ""}">
+                <div class="tt-day-card-title">
+                  <span>${escapeHtml(row.day)}</span>
+                  ${isToday ? `<span class="course-chip emerald">Today</span>` : ""}
+                </div>
+                ${TIMETABLE_PERIODS.map(p => {
+                  const slot = row.slots[p.key];
+                  return `
+                    <div class="tt-period-row">
+                      <span class="tt-period-time">${escapeHtml(p.label)}</span>
+                      <div style="text-align:right;flex:1;">${renderTimetableSlotCell(slot)}</div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+
+      bodyEl.classList.remove("course-panel-anim");
+      void bodyEl.offsetWidth;
+      bodyEl.classList.add("course-panel-anim");
+      bodyEl.innerHTML = gridHtml + cardsHtml;
+    }
+
+    function publishPost() {
+      const content = document.getElementById("newPostContent").value.trim();
+      if (!content || !currentUser) return;
+      const postRef = db.ref("ot_connect/posts").push();
+      postRef.set({
+        id: postRef.key,
+        authorId: currentUser.id,
+        authorName: currentUser.name,
+        authorRole: currentUser.role,
+        content,
+        timestamp: Date.now(),
+        likes: {},
+        replies: {}
+      });
+      document.getElementById("newPostContent").value = "";
+    }
+
+    function toggleLike(postId) {
+      if (!currentUser) return;
+      const likeRef = db.ref(`ot_connect/posts/${postId}/likes/${currentUser.id}`);
+      const post = state.posts[postId];
+      if (post && post.likes && post.likes[currentUser.id]) {
+        likeRef.remove();
+      } else {
+        likeRef.set(true);
+      }
+    }
+
+    function addReply(postId) {
+      const input = document.getElementById("replyInput_" + postId);
+      const text = input.value.trim();
+      if (!text || !currentUser) return;
+      db.ref(`ot_connect/posts/${postId}/replies`).push({
+        authorName: currentUser.name,
+        authorRole: currentUser.role,
+        text,
+        timestamp: Date.now()
+      });
+      input.value = "";
+    }
+
+    function deletePost(postId) {
+      if (confirm("Delete this post for everyone?")) {
+        db.ref("ot_connect/posts/" + postId).remove();
+      }
+    }
+
+    function renderFeed() {
+      const list = document.getElementById("feedList");
+      const items = Object.values(state.posts).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      if (!items.length) {
+        list.innerHTML = `<div class="card" style="color:var(--text-secondary);text-align:center;">No posts yet. Be the first to share an update!</div>`;
+        return;
+      }
+      list.innerHTML = items.map(p => {
+        const likeCount = p.likes ? Object.keys(p.likes).length : 0;
+        const likedByMe = currentUser && p.likes && p.likes[currentUser.id];
+        const replies = p.replies ? Object.values(p.replies).sort((a,b) => a.timestamp - b.timestamp) : [];
+        const canDelete = currentUser && (currentUser.role === "admin" || currentUser.id === p.authorId);
+
+        return `
+          <div class="post-item">
+            <div class="meta">
+              <span><strong>${escapeHtml(p.authorName)}</strong> <span class="role-badge ${p.authorRole}">${escapeHtml(p.authorRole)}</span></span>
+              <span>${formatTime(p.timestamp)}</span>
+            </div>
+            <div class="post-body">${escapeHtml(p.content)}</div>
+            <div class="actions">
+              <button class="secondary sm" onclick="toggleLike('${p.id}')">${likedByMe ? "❤️" : "🤍"} ${likeCount}</button>
+              ${canDelete ? `<button class="danger sm" onclick="deletePost('${p.id}')">Delete</button>` : ""}
+            </div>
+            <div class="replies">
+              ${replies.map(r => `
+                <div class="reply-item">
+                  <strong>${escapeHtml(r.authorName)}</strong> <span class="role-badge ${r.authorRole}">${escapeHtml(r.authorRole)}</span>: ${escapeHtml(r.text)}
+                </div>
+              `).join("")}
+              <div style="display:flex;gap:8px;margin-top:10px;">
+                <input id="replyInput_${p.id}" style="margin:0;padding:8px 11px;min-height:36px;font-size:0.85rem;" placeholder="Write a reply..." onkeydown="if(event.key==='Enter') addReply('${p.id}')" />
+                <button class="secondary sm" onclick="addReply('${p.id}')">Reply</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function populatePrivateRecipients() {
+      const sel = document.getElementById("privateRecipient");
+      if (!sel || !currentUser) return;
+      const prev = sel.value;
+      const others = Object.values(state.users)
+        .filter(u => u.id !== currentUser.id)
+        .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+
+      if (!others.length) {
+        sel.innerHTML = `<option value="">No other users added yet</option>`;
+        return;
+      }
+
+      sel.innerHTML = others.map(u => {
+        const pairPath = `private_${[currentUser.id, u.id].sort().join("__")}`;
+        const lastRead = Number(readReceipts[pairPath]) || 0;
+        const msgMap = (state.chats && state.chats[pairPath]) || {};
+        const unreadCount = Object.values(msgMap).filter(
+          m => m && m.senderId !== currentUser.id && (Number(m.timestamp) || 0) > lastRead
+        ).length;
+        const badgeText = unreadCount > 0 ? ` 🔴 (${unreadCount} new)` : "";
+        return `<option value="${escapeHtml(u.id)}">To: ${escapeHtml(u.name)} (${escapeHtml(u.role)})${badgeText}</option>`;
+      }).join("");
+
+      if (prev && others.some(u => u.id === prev)) {
+        sel.value = prev;
+      }
+    }
+
+    function getActiveChatPath() {
+      const channel = document.getElementById("chatChannel").value;
+      if (channel !== "private") return channel;
+      const otherId = document.getElementById("privateRecipient").value;
+      if (!currentUser || !otherId) return null;
+      const pair = [currentUser.id, otherId].sort().join("__");
+      return `private_${pair}`;
+    }
+
+    function onChatChannelChange() {
+      const channel = document.getElementById("chatChannel").value;
+      const recipientSel = document.getElementById("privateRecipient");
+      const subtitle = document.getElementById("chatSubtitle");
+      if (channel === "private") {
+        populatePrivateRecipients();
+        recipientSel.classList.remove("hidden");
+        if (subtitle) subtitle.textContent = "Private 1-on-1 conversation";
+      } else {
+        recipientSel.classList.add("hidden");
+        if (subtitle) {
+          subtitle.textContent = channel === "doubts" ? "Study & exam doubts room" : "Whole-class live chat";
+        }
+      }
+      renderChat();
+      const activePath = getActiveChatPath();
+      if (activePath) markChatPathAsRead(activePath);
+    }
+
+    function onPrivateRecipientChange() {
+      renderChat();
+      const activePath = getActiveChatPath();
+      if (activePath) markChatPathAsRead(activePath);
+    }
+
+    function sendChat() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      const chatPath = getActiveChatPath();
+      if (!text || !currentUser || !chatPath) return;
+
+      const now = Date.now();
+      db.ref(`ot_connect/chats/${chatPath}`).push({
+        senderId: currentUser.id,
+        senderName: currentUser.name,
+        senderRole: currentUser.role,
+        text,
+        timestamp: now
+      });
+      markChatPathAsRead(chatPath, now);
+      input.value = "";
+    }
+
+    function deleteChatMessage(chatPath, msgKey) {
+      if (!currentUser || !chatPath || !msgKey) return;
+      if (confirm("Delete this message?")) {
+        db.ref(`ot_connect/chats/${chatPath}/${msgKey}`).remove();
+      }
+    }
+
+    function clearCurrentChat() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const chatPath = getActiveChatPath();
+      if (!chatPath) return;
+      if (confirm("Clear ALL messages in this chat channel?")) {
+        db.ref(`ot_connect/chats/${chatPath}`).remove();
+      }
+    }
+
+    function renderChat() {
+      const box = document.getElementById("chatMessages");
+      const channel = document.getElementById("chatChannel").value;
+      const chatPath = getActiveChatPath();
+
+      if (channel === "private" && !chatPath) {
+        box.innerHTML = `<div style="color:var(--text-secondary);text-align:center;margin:auto;">Add another user in the Admin Control Panel to start a private chat.</div>`;
+        return;
+      }
+
+      const rawMsgs = (state.chats && chatPath && state.chats[chatPath]) ? state.chats[chatPath] : {};
+      const entries = Object.entries(rawMsgs)
+        .map(([key, val]) => ({ key, ...val }))
+        .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+
+      if (!entries.length) {
+        box.innerHTML = `<div style="color:var(--text-secondary);text-align:center;margin:auto;">${
+          channel === "private" ? "No private messages yet. Start a 1-on-1 conversation!" : "No messages in this channel yet. Say hello!"
+        }</div>`;
+        return;
+      }
+
+      box.innerHTML = entries.map(m => {
+        const mine = currentUser && m.senderId === currentUser.id;
+        const canDelete = currentUser && (currentUser.role === "admin" || mine);
+        return `
+          <div class="chat-msg ${mine ? "mine" : ""}">
+            <div class="chat-sender">
+              <span>${escapeHtml(m.senderName)} (${escapeHtml(m.senderRole)}) • ${formatTime(m.timestamp)}</span>
+              ${canDelete ? `<button class="msg-del-btn" onclick="deleteChatMessage('${escapeHtml(chatPath)}', '${escapeHtml(m.key)}')">Delete</button>` : ""}
+            </div>
+            <div>${escapeHtml(m.text)}</div>
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function getTodayLocalDate() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatReadableDate(dateStr) {
+      if (!dateStr) return "";
+      const parts = dateStr.split("-");
+      if (parts.length !== 3) return dateStr;
+      const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return dt.toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" });
+    }
+
+    function formatReadableMonth(monthStr) {
+      if (!monthStr) return "";
+      const parts = monthStr.split("-");
+      if (parts.length !== 2) return monthStr;
+      const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+      return dt.toLocaleDateString([], { year: "numeric", month: "long" });
+    }
+
+    function statusBadgeHtml(status) {
+      const s = (status || "present").toLowerCase();
+      const label = s.charAt(0).toUpperCase() + s.slice(1);
+      const cls = s === "absent" ? "status-absent" : (s === "leave" ? "status-leave" : "status-present");
+      return `<span class="status-pill ${cls}">${escapeHtml(label)}</span>`;
+    }
+
+    function pctBadgeHtml(pct) {
+      const num = Number(pct) || 0;
+      const cls = num >= 75 ? "good" : "low";
+      return `<span class="pct-pill ${cls}">${num.toFixed(1)}%</span>`;
+    }
+
+    function getAttendanceStudents() {
+      return Object.values(state.users)
+        .filter(u => u.role === "student" || u.role === "admin")
+        .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    }
+
+    function loadAttendanceDraftForDate() {
+      if (!currentUser || currentUser.role !== "teacher") return;
+      const dateInput = document.getElementById("attendanceDate");
+      if (!dateInput.value) dateInput.value = getTodayLocalDate();
+      const selectedDate = dateInput.value;
+
+      const students = getAttendanceStudents();
+      const tbody = document.getElementById("attendanceMarkBody");
+      if (!students.length) {
+        tbody.innerHTML = `<tr><td colspan="2" style="color:var(--text-secondary);">No student accounts found.</td></tr>`;
+        return;
+      }
+
+      const existingRecord = (state.attendance && state.attendance[selectedDate] && state.attendance[selectedDate].records)
+        ? state.attendance[selectedDate].records
+        : {};
+
+      tbody.innerHTML = students.map(stu => {
+        const currentStatus = (existingRecord[stu.id] && existingRecord[stu.id].status) || "present";
+        return `
+          <tr>
+            <td><strong>${escapeHtml(stu.name)}</strong></td>
+            <td>
+              <select class="att-status-select" data-student-id="${escapeHtml(stu.id)}" data-student-name="${escapeHtml(stu.name)}" style="margin:0;padding:6px 10px;min-height:36px;width:auto;">
+                <option value="present" ${currentStatus === "present" ? "selected" : ""}>Present</option>
+                <option value="absent" ${currentStatus === "absent" ? "selected" : ""}>Absent</option>
+                <option value="leave" ${currentStatus === "leave" ? "selected" : ""}>Leave</option>
+              </select>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function submitAttendance() {
+      if (!currentUser || currentUser.role !== "teacher") return;
+      const dateStr = document.getElementById("attendanceDate").value;
+      if (!dateStr) return alert("Please select a date.");
+
+      const selects = document.querySelectorAll(".att-status-select");
+      if (!selects.length) return alert("No students available to record attendance.");
+
+      const records = {};
+      selects.forEach(sel => {
+        const sid = sel.getAttribute("data-student-id");
+        const sname = sel.getAttribute("data-student-name");
+        records[sid] = {
+          studentName: sname,
+          status: sel.value
+        };
+      });
+
+      db.ref("ot_connect/attendance/" + dateStr).set({
+        date: dateStr,
+        markedBy: currentUser.name,
+        markedByRole: currentUser.role,
+        updatedAt: Date.now(),
+        records
+      }).then(() => {
+        alert(`Attendance report for ${formatReadableDate(dateStr)} saved!`);
+      });
+    }
+
+    function deleteAttendanceReport(dateStr) {
+      if (!currentUser || currentUser.role !== "teacher") return;
+      if (confirm(`Delete the attendance report for ${formatReadableDate(dateStr)}?`)) {
+        db.ref("ot_connect/attendance/" + dateStr).remove();
+      }
+    }
+
+    function renderAttendanceSection() {
+      if (!currentUser) return;
+      const isTeacher = currentUser.role === "teacher";
+      const markCard = document.getElementById("attendanceMarkCard");
+      const titleEl = document.getElementById("attendanceReportsTitle");
+      const subEl = document.getElementById("attendanceReportsSubtitle");
+      const summaryEl = document.getElementById("attendanceMonthlySummary");
+      const listEl = document.getElementById("attendanceReportsList");
+
+      const monthInput = document.getElementById("attendanceMonthFilter");
+      if (monthInput && !monthInput.value) {
+        monthInput.value = getTodayLocalDate().slice(0, 7);
+      }
+      const selectedMonth = monthInput ? monthInput.value : getTodayLocalDate().slice(0, 7);
+
+      const allReports = Object.values(state.attendance || {})
+        .filter(r => r && r.date)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const monthReports = selectedMonth
+        ? allReports.filter(r => r.date.startsWith(selectedMonth))
+        : allReports;
+
+      const workingDays = monthReports.length;
+
+      if (isTeacher) {
+        markCard.classList.remove("hidden");
+        loadAttendanceDraftForDate();
+        titleEl.textContent = "Class Attendance Reports & Monthly Percentage";
+        subEl.textContent = `Working days are calculated from dates where attendance was taken (${workingDays} day${workingDays === 1 ? "" : "s"} in ${formatReadableMonth(selectedMonth)}).`;
+
+        if (!monthReports.length) {
+          summaryEl.innerHTML = "";
+          listEl.innerHTML = `<div style="color:var(--text-secondary);padding:8px 0;">No attendance taken in ${escapeHtml(formatReadableMonth(selectedMonth))} yet.</div>`;
+          return;
+        }
+
+        const studentMap = {};
+        getAttendanceStudents().forEach(s => {
+          studentMap[s.id] = { id: s.id, name: s.name, present: 0, absent: 0, leave: 0, recordedDays: 0 };
+        });
+
+        monthReports.forEach(rep => {
+          Object.entries(rep.records || {}).forEach(([sid, rec]) => {
+            if (!studentMap[sid]) {
+              studentMap[sid] = {
+                id: sid,
+                name: (state.users[sid] && state.users[sid].name) || rec.studentName || sid,
+                present: 0,
+                absent: 0,
+                leave: 0,
+                recordedDays: 0
+              };
+            }
+            const st = (rec.status || "present").toLowerCase();
+            studentMap[sid].recordedDays += 1;
+            if (st === "present") studentMap[sid].present += 1;
+            else if (st === "absent") studentMap[sid].absent += 1;
+            else if (st === "leave") studentMap[sid].leave += 1;
+          });
+        });
+
+        const summaryRows = Object.values(studentMap).sort((a, b) => a.name.localeCompare(b.name));
+        summaryEl.innerHTML = `
+          <div class="report-card" style="margin-bottom:16px;">
+            <div style="margin-bottom:10px;">
+              <strong>📊 Monthly Student Attendance Summary — ${escapeHtml(formatReadableMonth(selectedMonth))}</strong>
+              <span style="font-size:0.8rem;color:var(--text-secondary);margin-left:8px;">(Total Working Days: ${workingDays})</span>
+            </div>
+            <div class="table-wrap" style="margin-bottom:0;">
+              <table class="att-table">
+                <thead>
+                  <tr>
+                    <th>Student Name</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Leave</th>
+                    <th>Working Days</th>
+                    <th>Attendance %</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${summaryRows.map(s => {
+                    const denom = workingDays > 0 ? workingDays : 1;
+                    const pct = (s.present / denom) * 100;
+                    return `
+                      <tr>
+                        <td><strong>${escapeHtml(s.name)}</strong></td>
+                        <td>${s.present}</td>
+                        <td>${s.absent}</td>
+                        <td>${s.leave}</td>
+                        <td>${workingDays}</td>
+                        <td>${pctBadgeHtml(pct)}</td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        listEl.innerHTML = monthReports.map(rep => {
+          const rows = Object.entries(rep.records || {})
+            .map(([sid, rec]) => ({
+              id: sid,
+              name: (state.users[sid] && state.users[sid].name) || rec.studentName || sid,
+              status: rec.status || "present"
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name));
+
+          const presentCount = rows.filter(r => r.status === "present").length;
+          const absentCount = rows.filter(r => r.status === "absent").length;
+          const leaveCount = rows.filter(r => r.status === "leave").length;
+
+          return `
+            <div class="report-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                <div>
+                  <strong>📅 ${escapeHtml(formatReadableDate(rep.date))}</strong>
+                  <span style="font-size:0.8rem;color:var(--text-secondary);margin-left:8px;">Marked by ${escapeHtml(rep.markedBy || "Teacher")}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span style="font-size:0.8rem;color:var(--text-secondary);">P: ${presentCount} • A: ${absentCount} • L: ${leaveCount}</span>
+                  <button class="danger sm" onclick="deleteAttendanceReport('${escapeHtml(rep.date)}')">Delete</button>
+                </div>
+              </div>
+              <div class="table-wrap" style="margin-bottom:0;">
+                <table class="att-table">
+                  <thead>
+                    <tr>
+                      <th>Student Name</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${rows.map(r => `
+                      <tr>
+                        <td>${escapeHtml(r.name)}</td>
+                        <td>${statusBadgeHtml(r.status)}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } else {
+        markCard.classList.add("hidden");
+        titleEl.textContent = "My Attendance & Monthly Percentage";
+        subEl.textContent = "View-only attendance report for your account. Working days are based on days attendance was recorded.";
+
+        if (!monthReports.length) {
+          summaryEl.innerHTML = "";
+          listEl.innerHTML = `<div style="color:var(--text-secondary);padding:8px 0;">No attendance recorded in ${escapeHtml(formatReadableMonth(selectedMonth))} yet.</div>`;
+          return;
+        }
+
+        let presentDays = 0;
+        let absentDays = 0;
+        let leaveDays = 0;
+
+        const studentRows = monthReports.map(rep => {
+          const myRec = rep.records && rep.records[currentUser.id];
+          const myStatus = myRec ? (myRec.status || "present").toLowerCase() : null;
+          if (myStatus === "present") presentDays += 1;
+          else if (myStatus === "absent") absentDays += 1;
+          else if (myStatus === "leave") leaveDays += 1;
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(formatReadableDate(rep.date))}</strong></td>
+              <td>${myRec ? statusBadgeHtml(myStatus) : `<span style="color:var(--text-secondary);font-size:0.85rem;">Not Recorded</span>`}</td>
+            </tr>
+          `;
+        }).join("");
+
+        const pct = workingDays > 0 ? (presentDays / workingDays) * 100 : 0;
+
+        summaryEl.innerHTML = `
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div class="stat-num" style="color:${pct >= 75 ? "var(--accent-emerald)" : "var(--danger)"};">${pct.toFixed(1)}%</div>
+              <div class="stat-lbl">Attendance %</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num">${workingDays}</div>
+              <div class="stat-lbl">Working Days</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" style="color:var(--accent-emerald);">${presentDays}</div>
+              <div class="stat-lbl">Present</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" style="color:var(--danger);">${absentDays}</div>
+              <div class="stat-lbl">Absent</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" style="color:var(--warning);">${leaveDays}</div>
+              <div class="stat-lbl">Leave</div>
+            </div>
+          </div>
+        `;
+
+        listEl.innerHTML = `
+          <div class="table-wrap" style="margin-bottom:0;">
+            <table class="att-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Your Status</th>
+                </tr>
+              </thead>
+              <tbody>${studentRows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    function saveClassroomMeta() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const banner = document.getElementById("adminBannerInput").value.trim();
+      db.ref("ot_connect/meta").update({ banner }).then(() => {
+        alert("Live banner updated across all devices!");
+      });
+    }
+
+    function addUserAccount() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const name = document.getElementById("newUserName").value.trim();
+      const role = document.getElementById("newUserRole").value;
+      const id = document.getElementById("newUserId").value.trim().toLowerCase();
+      const password = document.getElementById("newUserPass").value;
+
+      if (!name || !id || !password) return alert("Please fill in Name, User ID, and Password.");
+      if (!/^[a-z0-9._-]+$/.test(id)) return alert("User ID can only contain letters, numbers, dots, underscores, or hyphens.");
+
+      db.ref("ot_connect/users/" + id).set({
+        id, name, role, password, createdAt: Date.now()
+      }).then(() => {
+        document.getElementById("newUserName").value = "";
+        document.getElementById("newUserId").value = "";
+        document.getElementById("newUserPass").value = "";
+        alert(`Account "${id}" added! They can log in immediately on their phone.`);
+      });
+    }
+
+    function removeUser(id) {
+      if (currentUser && id === currentUser.id) return alert("You cannot delete your own active Admin account.");
+      if (confirm(`Remove user "${id}"?`)) {
+        db.ref("ot_connect/users/" + id).remove();
+        db.ref("ot_connect/assignment_editors/" + id).remove();
+      }
+    }
+
+    function renderUsersList() {
+      const container = document.getElementById("usersList");
+      const users = Object.values(state.users);
+      document.getElementById("userCount").textContent = users.length;
+      container.innerHTML = users.map(u => {
+        const isHashed = Boolean(u.passwordHash) || !u.password;
+        const pwCellHtml = isHashed
+          ? `<span style="color:#6ee7b7;font-weight:600;">•••••••• (Changed by user · Encrypted &amp; Hidden)</span>`
+          : `<code>${escapeHtml(u.password)}</code> <span style="font-size:0.75rem;color:var(--text-muted);">(Initial password)</span>`;
+
+        return `
+          <div class="user-row" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div>
+              <strong>${escapeHtml(u.name)}</strong> <span class="role-badge ${u.role}">${escapeHtml(u.role)}</span>
+              <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;">
+                User ID: <code>${escapeHtml(u.id)}</code> • Password: ${pwCellHtml}
+              </div>
+            </div>
+            ${currentUser && u.id !== currentUser.id ? `<button class="danger sm" onclick="removeUser('${u.id}')">Remove</button>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function formatTime(ts) {
+      if (!ts) return "";
+      return new Date(ts).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+  </script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register(
+          "/ot-connect/service-worker.js",
+          { scope: "/ot-connect/" }
+        ).catch(error => {
+          console.error("Service Worker registration failed:", error);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
