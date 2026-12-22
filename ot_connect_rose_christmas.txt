@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OT Connect — Rose Christmas Theme</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-top: #7e5a61;
+      --bg-mid: #6e4e55;
+      --bg-bottom: #8b666d;
+      --glass-bg: rgba(255, 238, 240, 0.11);
+      --glass-bg-strong: rgba(255, 235, 238, 0.18);
+      --glass-border: rgba(255, 240, 242, 0.36);
+      --text-main: #fdf8f8;
+      --text-muted: rgba(253, 245, 246, 0.85);
+      --accent-rose: #d8b2b6;
+      --accent-warm: #ffe4b5;
+      --dot-alert: #e87a82;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      background: #3d2a2e;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Mobile App Shell */
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      background: linear-gradient(165deg, #866168 0%, #714f56 38%, #69484f 70%, #8c6970 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Ambient Soft Glows */
+    .ambient-glow {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .glow-1 {
+      width: 240px;
+      height: 240px;
+      background: rgba(235, 195, 200, 0.22);
+      top: -60px;
+      left: -60px;
+    }
+    .glow-2 {
+      width: 280px;
+      height: 360px;
+      background: rgba(255, 218, 165, 0.16);
+      bottom: 80px;
+      right: -80px;
+    }
+
+    /* Decorative Top-Left Satin Bow */
+    .corner-bow {
+      position: absolute;
+      top: -12px;
+      left: -18px;
+      width: 155px;
+      height: 175px;
+      pointer-events: none;
+      z-index: 2;
+      filter: drop-shadow(0 8px 14px rgba(45, 24, 28, 0.35));
+    }
+
+    /* Decorative Right-Side Christmas Tree + Gifts + Snow */
+    .scene-tree {
+      position: absolute;
+      right: -28px;
+      bottom: 0;
+      width: 240px;
+      height: 600px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Snow Floor Overlay */
+    .snow-floor {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 110px;
+      background: radial-gradient(ellipse at 70% 100%, rgba(242, 224, 227, 0.45) 0%, rgba(196, 164, 170, 0.18) 55%, transparent 80%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Twinkling Stars / Sparkles */
+    .sparkles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .sparkle {
+      position: absolute;
+      color: rgba(255, 246, 242, 0.85);
+      animation: twinkle 3.2s ease-in-out infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.4; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.1); }
+    }
+
+    /* Main Content Container */
+    .content {
+      position: relative;
+      z-index: 3;
+      padding: 58px 20px 110px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      flex: 1;
+    }
+
+    /* Glass Notice Card */
+    .notice-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      padding: 18px 20px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 10px 28px rgba(45, 22, 27, 0.18);
+    }
+    .notice-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+    .notice-text {
+      font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+      font-size: 20px;
+      line-height: 1.38;
+      font-weight: 400;
+      color: var(--text-main);
+    }
+
+    /* Home Header Section */
+    .home-header {
+      margin-top: 6px;
+    }
+    .home-title {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 26px;
+      line-height: 1.25;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      margin-bottom: 12px;
+    }
+    .home-title svg {
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+    .home-subtitle {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-style: italic;
+      font-size: 15px;
+      line-height: 1.48;
+      color: var(--text-muted);
+      padding-right: 16px;
+    }
+
+    /* Sparkle Horizontal Divider */
+    .sparkle-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin: 2px 0;
+      opacity: 0.85;
+    }
+    .sparkle-divider::before,
+    .sparkle-divider::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: linear-gradient(90deg, transparent, rgba(255, 240, 242, 0.55), transparent);
+    }
+
+    /* Pill Badges */
+    .pill-banner {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 30px;
+      padding: 13px 20px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .pill-banner-text {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-main);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .live-pill:hover {
+      background: var(--glass-bg-strong);
+      transform: translateY(-1px);
+    }
+
+    /* Department Main Heading */
+    .dept-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 31px;
+      line-height: 1.24;
+      font-weight: 400;
+      margin-top: 4px;
+      text-shadow: 0 2px 12px rgba(55, 28, 34, 0.25);
+    }
+
+    /* Bow Divider */
+    .bow-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 2px 0;
+    }
+    .bow-divider::before,
+    .bow-divider::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: rgba(255, 240, 242, 0.45);
+    }
+
+    /* Prose Body Copy */
+    .dept-desc {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 17px;
+      line-height: 1.5;
+      color: var(--text-main);
+      padding-right: 28px;
+    }
+
+    .welcome-copy {
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--text-muted);
+      padding-right: 14px;
+      margin-top: 4px;
+    }
+
+    /* Bottom Floating Glass Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 406px;
+      background: rgba(145, 108, 114, 0.48);
+      border: 1px solid rgba(255, 240, 242, 0.38);
+      border-radius: 26px;
+      padding: 6px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 12px 32px rgba(36, 18, 22, 0.38);
+      z-index: 20;
+    }
+
+    .nav-btn {
+      position: relative;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      border-radius: 20px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .nav-btn.active {
+      background: rgba(255, 232, 236, 0.24);
+      border: 1px solid rgba(255, 242, 244, 0.25);
+    }
+    .nav-btn:hover:not(.active) {
+      background: rgba(255, 232, 236, 0.12);
+    }
+    .notif-dot {
+      position: absolute;
+      top: 10px;
+      right: calc(50% - 18px);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--dot-alert);
+      box-shadow: 0 0 8px rgba(232, 122, 130, 0.85);
+    }
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+      animation: fadeIn 0.28s ease;
+    }
+    .tab-panel.active {
+      display: flex;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <!-- Ambient Lighting -->
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+
+    <!-- Top-Left Satin Ribbon Bow -->
+    <svg class="corner-bow" viewBox="0 0 160 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="ribbonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#e8c7cb"/>
+          <stop offset="45%" stop-color="#c99ca2"/>
+          <stop offset="100%" stop-color="#8b6067"/>
+        </linearGradient>
+        <linearGradient id="ribbonDark" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#b4858c"/>
+          <stop offset="100%" stop-color="#69454b"/>
+        </linearGradient>
+      </defs>
+      <!-- Left Loop -->
+      <path d="M52 54 C14 34, -4 52, 8 74 C18 92, 42 74, 54 62 Z" fill="url(#ribbonGrad)"/>
+      <!-- Right Loop -->
+      <path d="M62 54 C96 22, 128 32, 118 58 C110 78, 80 68, 62 62 Z" fill="url(#ribbonGrad)"/>
+      <path d="M65 56 C92 38, 114 44, 108 58" stroke="rgba(255,240,242,0.45)" stroke-width="2" stroke-linecap="round"/>
+      <!-- Tails -->
+      <path d="M50 66 C34 102, 12 132, 4 166 L22 156 C30 124, 46 96, 58 68 Z" fill="url(#ribbonDark)"/>
+      <path d="M60 64 C56 98, 42 128, 28 158 L46 150 C58 118, 66 94, 68 64 Z" fill="url(#ribbonGrad)"/>
+      <!-- Center Knot -->
+      <rect x="48" y="48" width="20" height="22" rx="8" fill="url(#ribbonGrad)" transform="rotate(-10 58 59)"/>
+    </svg>
+
+    <!-- Right-Side Christmas Tree + Warm Lights + Gift Boxes -->
+    <svg class="scene-tree" viewBox="0 0 240 600" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <radialGradient id="lightGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fff6d6" stop-opacity="1"/>
+          <stop offset="40%" stop-color="#ffd58a" stop-opacity="0.75"/>
+          <stop offset="100%" stop-color="#ffd58a" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="treeBranch" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#5c3e43"/>
+          <stop offset="65%" stop-color="#472f34"/>
+          <stop offset="100%" stop-color="#352226"/>
+        </linearGradient>
+        <linearGradient id="giftBox1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#d7b2b7"/>
+          <stop offset="100%" stop-color="#9e747a"/>
+        </linearGradient>
+        <linearGradient id="giftBox2" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#c39aa0"/>
+          <stop offset="100%" stop-color="#845c62"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Tree Silhouette Layers -->
+      <g opacity="0.82">
+        <path d="M220 90 C198 135, 175 162, 160 175 C184 176, 200 174, 232 170 Z" fill="url(#treeBranch)"/>
+        <path d="M220 140 C190 190, 162 224, 140 242 C175 244, 202 242, 238 238 Z" fill="url(#treeBranch)"/>
+        <path d="M220 205 C182 260, 148 302, 120 326 C165 330, 200 328, 240 322 Z" fill="url(#treeBranch)"/>
+        <path d="M225 280 C176 348, 134 398, 102 428 C156 432, 198 430, 240 422 Z" fill="url(#treeBranch)"/>
+        <path d="M230 365 C170 436, 120 482, 86 508 C150 512, 198 510, 240 502 Z" fill="url(#treeBranch)"/>
+      </g>
+
+      <!-- Fairy Lights -->
+      <g>
+        <circle cx="198" cy="148" r="11" fill="url(#lightGlow)"/><circle cx="198" cy="148" r="2.2" fill="#fff8df"/>
+        <circle cx="176" cy="195" r="10" fill="url(#lightGlow)"/><circle cx="176" cy="195" r="2" fill="#fff8df"/>
+        <circle cx="206" cy="212" r="12" fill="url(#lightGlow)"/><circle cx="206" cy="212" r="2.4" fill="#fff8df"/>
+        <circle cx="156" cy="258" r="12" fill="url(#lightGlow)"/><circle cx="156" cy="258" r="2.3" fill="#fff8df"/>
+        <circle cx="188" cy="276" r="14" fill="url(#lightGlow)"/><circle cx="188" cy="276" r="2.5" fill="#fff8df"/>
+        <circle cx="216" cy="300" r="11" fill="url(#lightGlow)"/><circle cx="216" cy="300" r="2.2" fill="#fff8df"/>
+        <circle cx="144" cy="336" r="13" fill="url(#lightGlow)"/><circle cx="144" cy="336" r="2.5" fill="#fff8df"/>
+        <circle cx="176" cy="358" r="11" fill="url(#lightGlow)"/><circle cx="176" cy="358" r="2.2" fill="#fff8df"/>
+        <circle cx="208" cy="378" r="14" fill="url(#lightGlow)"/><circle cx="208" cy="378" r="2.6" fill="#fff8df"/>
+        <circle cx="132" cy="408" r="12" fill="url(#lightGlow)"/><circle cx="132" cy="408" r="2.4" fill="#fff8df"/>
+        <circle cx="168" cy="430" r="13" fill="url(#lightGlow)"/><circle cx="168" cy="430" r="2.4" fill="#fff8df"/>
+        <circle cx="202" cy="448" r="12" fill="url(#lightGlow)"/><circle cx="202" cy="448" r="2.3" fill="#fff8df"/>
+      </g>
+
+      <!-- Gift Boxes -->
+      <g>
+        <!-- Back tall box -->
+        <rect x="172" y="476" width="62" height="58" rx="3" fill="url(#giftBox1)"/>
+        <rect x="199" y="476" width="8" height="58" fill="#8f6369"/>
+        <rect x="172" y="498" width="62" height="7" fill="#8f6369"/>
+        <!-- Front smaller box -->
+        <rect x="148" y="512" width="54" height="44" rx="3" fill="url(#giftBox2)"/>
+        <rect x="171" y="512" width="7" height="44" fill="#6f4a50"/>
+        <rect x="148" y="530" width="54" height="6" fill="#6f4a50"/>
+      </g>
+    </svg>
+
+    <div class="snow-floor"></div>
+
+    <!-- Floating Four-Point Sparkles -->
+    <div class="sparkles" aria-hidden="true">
+      <span class="sparkle" style="top: 64px; right: 26px; font-size: 16px; animation-delay: 0s;">✦</span>
+      <span class="sparkle" style="top: 222px; right: 56px; font-size: 14px; animation-delay: 0.9s;">✦</span>
+      <span class="sparkle" style="top: 342px; left: 50%; font-size: 20px; animation-delay: 1.4s;">✦</span>
+      <span class="sparkle" style="top: 405px; left: 48px; font-size: 18px; animation-delay: 0.5s;">✧</span>
+    </div>
+
+    <!-- Scrollable App Content -->
+    <div class="content">
+      <!-- HOME TAB -->
+      <section id="tab-home" class="tab-panel active">
+        <!-- Class Notice Card -->
+        <article class="notice-card">
+          <div class="notice-label">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 11l18-5v12L3 14v-3z"/>
+              <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
+            </svg>
+            Class Notice &amp; Announcement
+          </div>
+          <p class="notice-text">
+            Hello Guys Welcome to the World of occupational Therapy. Please change your password after initial login
+          </p>
+        </article>
+
+        <!-- Home Header -->
+        <div class="home-header">
+          <h1 class="home-title">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3l9 7.5"/>
+              <path d="M5 9.5V20h14V9.5"/>
+              <path d="M10 20v-5h4v5"/>
+            </svg>
+            <span>Home · OT, AIAHS &amp; OT Department</span>
+          </h1>
+          <p class="home-subtitle">
+            Overview of Occupational Therapy, Acharya Institute of Allied Health Sciences, and our department
+          </p>
+        </div>
+
+        <!-- Sparkle Divider -->
+        <div class="sparkle-divider" aria-hidden="true">
+          <span style="font-size: 20px;">✦</span>
+        </div>
+
+        <!-- Course Pill Banner -->
+        <div class="pill-banner">
+          <span style="font-size: 18px;" aria-hidden="true">✧</span>
+          <div class="pill-banner-text">
+            Bachelor of Occupational Therapy<br>(BOT) · AIAHS
+          </div>
+        </div>
+
+        <!-- Live Classroom Hub Pill -->
+        <button class="live-pill" type="button" onclick="alert('Opening Live Classroom Hub...')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M15 8v8H5V8h10m1-2H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4V7c0-.55-.45-1-1-1z"/>
+          </svg>
+          Live Classroom Hub
+        </button>
+
+        <!-- Main Department Title -->
+        <h2 class="dept-title">
+          Department of Occupational Therapy — AIAHS
+        </h2>
+
+        <!-- Bow Divider -->
+        <div class="bow-divider" aria-hidden="true">
+          <svg width="26" height="18" viewBox="0 0 28 20" fill="none" stroke="rgba(255,242,244,0.88)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 9 C8 2, 2 4, 4 10 C5 13, 10 12, 14 9 Z"/>
+            <path d="M14 9 C20 2, 26 4, 24 10 C23 13, 18 12, 14 9 Z"/>
+            <path d="M13 10 L9 18"/>
+            <path d="M15 10 L19 18"/>
+          </svg>
+        </div>
+
+        <!-- Department Description -->
+        <p class="dept-desc">
+          Empowering purposeful daily living, clinical rehabilitation, and evidence-based care at Acharya Institute of Allied Health Sciences, Bengaluru.
+        </p>
+
+        <!-- Welcome Copy -->
+        <p class="welcome-copy">
+          Welcome to the OT Connect Classroom Hub. Use Home to explore Occupational Therapy, AIAHS, and our OT Department, or jump into Feed, Course (Studies, Notes, Timetable, Assignments), Attendance, and Messenger.
+        </p>
+      </section>
+
+      <!-- FEED TAB (Placeholder View) -->
+      <section id="tab-feed" class="tab-panel">
+        <article class="notice-card">
+          <div class="notice-label">Department Feed</div>
+          <p class="notice-text">No new festive announcements yet. Check back soon for clinical rotation updates and holiday schedules.</p>
+        </article>
+      </section>
+
+      <!-- COURSE TAB (Placeholder View) -->
+      <section id="tab-course" class="tab-panel">
+        <article class="notice-card">
+          <div class="notice-label">BOT Course Hub</div>
+          <p class="notice-text">Access your Studies, Notes, Timetable, and Assignments from here.</p>
+        </article>
+      </section>
+    </div>
+
+    <!-- Bottom Floating Glass Navigation -->
+    <nav class="bottom-nav" aria-label="Primary Navigation">
+      <button class="nav-btn active" type="button" onclick="switchTab('home', this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5"/>
+          <path d="M5 9.5V20h14V9.5"/>
+          <path d="M10 20v-5h4v5"/>
+        </svg>
+        <span>Home</span>
+      </button>
+
+      <button class="nav-btn" type="button" onclick="switchTab('feed', this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="4" width="16" height="16" rx="2"/>
+          <path d="M8 8h8M8 12h8M8 16h5"/>
+        </svg>
+        <span>Feed</span>
+      </button>
+
+      <button class="nav-btn" type="button" onclick="switchTab('course', this)">
+        <span class="notif-dot" aria-hidden="true"></span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+        <span>Course ▾</span>
+      </button>
+    </nav>
+  </main>
+
+  <script>
+    function switchTab(tabName, buttonEl) {
+      document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      buttonEl.classList.add('active');
+    }
+  </script>
+</body>
+</html>
